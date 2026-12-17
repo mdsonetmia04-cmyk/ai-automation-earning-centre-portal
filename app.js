@@ -36,9 +36,9 @@ const validWhatsapp=w=>/^\+?[0-9]{10,15}$/.test(String(w||'').replace(/[\s-]/g,'
 function dhakaToday(){
   return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 }
-async function rpc(fn,args={}){
+async function rpc(fn,args={},userToken){
   const r=await fetch(window.SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',
-    headers:{'apikey':window.SUPABASE_ANON_KEY,'Authorization':'Bearer '+window.SUPABASE_ANON_KEY,'Content-Type':'application/json'},
+    headers:{'apikey':window.SUPABASE_ANON_KEY,'Authorization':'Bearer '+(userToken||window.SUPABASE_ANON_KEY),'Content-Type':'application/json'},
     body:JSON.stringify(args)});
   const t=await r.text(); let d; try{d=JSON.parse(t)}catch{d={ok:false,msg:t}}
   if(!r.ok) throw new Error(d.message||d.msg||('Server error '+r.status));
@@ -51,6 +51,56 @@ function nav(){
 }
 function logout(){session=null;bundle=null;adminData=null;studentTab='overview';adminTab='overview';sessionStorage.removeItem('aace_session');nav();landing()}
 async function loadTeams(){try{const t=await rpc('public_teams');if(Array.isArray(t)&&t.length)TEAMS=t}catch(e){}}
+/* Google Login (Supabase Auth): provider চালু থাকলে Google-এ পাঠায়;
+   ফিরে এলে #access_token থেকে google_login RPC — নতুন user pending,
+   Admin approve না করলে access নেই। */
+function googleLogin(){
+  const back=location.origin+location.pathname;
+  location.href=window.SUPABASE_URL+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(back);
+}
+function googleBtnHtml(){
+  return `<p><button type="button" class="google-btn" onclick="googleLogin()">
+    <span class="g-mark" aria-hidden="true">G</span> Google দিয়ে Login</button></p>
+    <p><small>Google দিয়ে এলেও Admin approve না করা পর্যন্ত access পাবেন না। নতুন হলে আপনার নাম, Gmail ও ছবি Admin-এর কাছে approval-এর জন্য যাবে।</small></p>`;
+}
+async function handleGoogleReturn(){
+  const h=new URLSearchParams(location.hash.replace(/^#/,''));
+  const token=h.get('access_token');
+  const err=h.get('error_description')||h.get('error');
+  if(!token&&!err)return false;
+  history.replaceState(null,'',location.pathname+location.search);
+  if(err||!token){
+    nav();$('#app').innerHTML=`<div class="auth-wrap"><section class="card">
+      ${sectionHead('Google Login','Student Login')}
+      <p class="err">Google login চালু হয়নি বা বাতিল হয়েছে। Admin-কে জানান, অথবা Unique ID + Gmail + password দিয়ে login করুন।</p>
+      <p><button onclick="loginView()">Password দিয়ে Login</button></p></section></div>`;
+    return true;
+  }
+  try{
+    const r=await rpc('google_login',{},token);
+    if(!r.ok){
+      nav();const me=r.me||{};
+      $('#app').innerHTML=`<div class="auth-wrap"><section class="card">
+        ${sectionHead('Google Login','Approval বাকি')}
+        ${me.photo?`<p><img src="${esc(safeUrl(me.photo))}" alt="" width="72" height="72" style="border-radius:50%"></p>`:''}
+        ${me.name?`<p><b>${esc(me.name)}</b>${me.gmail?' — '+esc(me.gmail):''}</p>`:''}
+        <p>${esc(r.msg||'Admin-এর approval-এর অপেক্ষায় আছে।')}</p>
+        <p><button class="secondary" onclick="landing()">Home-এ ফিরুন</button></p></section></div>`;
+      return true;
+    }
+    bundle=r;
+    session={role:'student',auth:'google',token:token,id:r.me.id,name:r.me.name,
+             team:r.me.team,gmail:r.gmail||''};
+    sessionStorage.setItem('aace_session',JSON.stringify(session));
+    studentTab='overview';studentHome();
+  }catch(e){
+    nav();$('#app').innerHTML=`<div class="auth-wrap"><section class="card">
+      ${sectionHead('Google Login','Student Login')}
+      <p class="err">Google login সম্পন্ন হয়নি: ${esc(e.message)}</p>
+      <p><button onclick="loginView()">Password দিয়ে Login</button></p></section></div>`;
+  }
+  return true;
+}
 function teamOptions(selected){return TEAMS.map(t=>`<option ${t===selected?'selected':''}>${esc(t)}</option>`).join('')}
 
 /* ---------- 2. UI helpers: tabs, accordion, progress ---------- */
@@ -158,6 +208,7 @@ async function landing(){
     </div>
     <p>ভর্তি ও তথ্যের জন্য: <a href="mailto:aiautomationcentre@gmail.com">aiautomationcentre@gmail.com</a> • WhatsApp: 01797953059</p>
     <p><button onclick="registerView()">Register করুন</button> <button class="secondary" onclick="loginView()">Student Login</button></p>
+    ${googleBtnHtml()}
   </section>`;
 }
 async function registerView(){
@@ -176,6 +227,7 @@ async function registerView(){
     </div>
     <p><small>Unique ID ও Gmail সেন্টারের তালিকার সাথে হুবহু মিলতে হবে। না মিললে register হবে না — তখন Admin-এর সাথে যোগাযোগ করুন।</small></p>
     <button>Register জমা দিন</button></form><p class="err" id="msg"></p>
+    ${googleBtnHtml()}
     <p><small>আগে থেকে account থাকলে <a href="#" onclick="loginView();return false">Login করুন</a>।</small></p>
   </section></div>`;
   $('#f').onsubmit=async e=>{
@@ -206,6 +258,7 @@ function loginView(){
       <label>Password</label><input name="password" type="password" required autocomplete="current-password">
       <button>Login</button>
     </form><p class="err" id="msg"></p>
+    ${googleBtnHtml()}
     <p><small>Account না থাকলে <a href="#" onclick="registerView();return false">Register করুন</a>। Password ভুলে গেলে Admin-এর কাছে reset চাইতে হবে।</small></p>
   </section></div>`;
   $('#f').onsubmit=async e=>{
@@ -262,7 +315,10 @@ function adminView(){
 
 /* ---------- 4. Student (নিজের তথ্য শুধু নিজে) ---------- */
 async function refreshStudent(){
-  bundle=await rpc('student_bundle',{p_id:session.id,p_gmail:session.gmail,p_hash:session.hash});
+  bundle=session.auth==='google'
+    ? await rpc('google_student_bundle',{},session.token)
+    : await rpc('student_bundle',{p_id:session.id,p_gmail:session.gmail,p_hash:session.hash});
+  if(!bundle.ok)throw new Error(bundle.msg||'Login ঠিক নেই।');
   studentHome();
 }
 function myCounts(){
@@ -305,7 +361,7 @@ function studentHome(){
         </div>
       </section>
       ${annHtml(bundle.announcements)}
-      ${acc('Password বদলান',`
+      ${session.auth==='google'?'<section class="card"><p>আপনি Google দিয়ে login করেছেন — password লাগবে না।</p></section>':acc('Password বদলান',`
         <form onsubmit="changeStudentPassword(event)"><div class="form-grid">
           <div><label>বর্তমান Password</label><input name="current" type="password" required autocomplete="current-password"></div>
           <div><label>নতুন Password (কমপক্ষে ৮ অক্ষর)</label><input name="next" type="password" required minlength="8" autocomplete="new-password"></div>
@@ -386,9 +442,12 @@ function studentHome(){
 async function saveMicro(e){
   e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
   try{
-    const r=await rpc('save_microstock',{p_id:session.id,p_gmail:session.gmail,p_hash:session.hash,
-      p_label:d.label,p_platform:d.platform,p_account_name:d.account_name,p_account_email:d.account_email,
-      p_total:+d.total_files,p_approved:+d.approved_files,p_earning:+d.earning_usd});
+    const r=session.auth==='google'
+      ? await rpc('google_save_microstock',{p_label:d.label,p_platform:d.platform,p_account_name:d.account_name,p_account_email:d.account_email,
+          p_total:+d.total_files,p_approved:+d.approved_files,p_earning:+d.earning_usd},session.token)
+      : await rpc('save_microstock',{p_id:session.id,p_gmail:session.gmail,p_hash:session.hash,
+          p_label:d.label,p_platform:d.platform,p_account_name:d.account_name,p_account_email:d.account_email,
+          p_total:+d.total_files,p_approved:+d.approved_files,p_earning:+d.earning_usd});
     if(!r.ok){alert(r.msg);return}
     await refreshStudent();
   }catch(err){alert(err.message)}
@@ -398,8 +457,10 @@ async function submitWork(e){
   if(d.status==='No'&&!d.reason.trim()){alert('No দিলে কারণ লিখতেই হবে।');return}
   if(d.proof&&d.proof.trim()&&!safeUrl(d.proof)){alert('Proof link অবশ্যই http:// বা https:// দিয়ে শুরু হতে হবে।');return}
   try{
-    const r=await rpc('submit_work',{p_id:session.id,p_gmail:session.gmail,p_hash:session.hash,
-      p_assignment:aid,p_status:d.status,p_reason:d.reason,p_proof:d.proof});
+    const r=session.auth==='google'
+      ? await rpc('google_submit_work',{p_assignment:aid,p_status:d.status,p_reason:d.reason,p_proof:d.proof},session.token)
+      : await rpc('submit_work',{p_id:session.id,p_gmail:session.gmail,p_hash:session.hash,
+          p_assignment:aid,p_status:d.status,p_reason:d.reason,p_proof:d.proof});
     if(!r.ok){alert(r.msg);return}
     await refreshStudent();
   }catch(err){alert(err.message)}
@@ -567,7 +628,7 @@ function adminHome(){
         </div><button>শিক্ষার্থী যোগ করুন</button></form>`)}
       <section class="card">${sectionHead('Pending Registration','Approval')}
         ${pending.length?`<div class="table-wrap"><table><thead><tr><th>ID</th><th>নাম</th><th>Gmail</th><th>WhatsApp</th><th>Team</th><th>তালিকা মিল</th><th>কাজ</th></tr></thead><tbody>
-          ${pending.map(a=>`<tr><td>${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.gmail)}</td><td>${esc(a.whatsapp)}</td><td>${esc(a.team)}</td>
+          ${pending.map(a=>`<tr><td>${esc(a.id)}</td><td>${a.photo?'<img src="'+esc(safeUrl(a.photo))+'" alt="" width="36" height="36" style="border-radius:50%;vertical-align:middle"> ':''}${esc(a.name)}${String(a.provider||'').includes('google')?' <span class="badge gold">Google</span>':''}</td><td>${esc(a.gmail)}</td><td>${esc(a.whatsapp)}</td><td>${esc(a.team)}</td>
             <td>${a.rosterMatch?'<span class="badge">মিলেছে</span>':'<span class="badge gold">যাচাই করুন</span>'}</td>
             <td><button class="small" data-id="${esc(a.id)}" data-status="approved" onclick="adminDecide(this)">Approve</button>
                 <button class="small danger" data-id="${esc(a.id)}" data-status="rejected" onclick="adminDecide(this)">Reject</button>
@@ -590,7 +651,7 @@ function adminHome(){
               <button class="small danger" data-id="${esc(a.id)}" data-action="delete_student" onclick="adminStatusAction(this)">Delete</button>
             </span>
           </div>
-          <p><small>${esc(a.gmail)} • ${esc(a.whatsapp)}</small></p>
+          <p><small>${a.photo?'<img src="'+esc(safeUrl(a.photo))+'" alt="" width="28" height="28" style="border-radius:50%;vertical-align:middle"> ':''}${esc(a.gmail)} • ${esc(a.whatsapp||'WhatsApp নেই')}${String(a.provider||'').includes('google')?' • <span class="badge gold">Google</span>':''}</small></p>
           ${acc('তথ্য সম্পাদনা করুন — '+esc(a.name),`
             <form data-id="${esc(a.id)}" onsubmit="editStudent(event)"><div class="form-grid">
               <div><label>নাম</label><input name="name" value="${esc(a.name)}"></div>
@@ -811,4 +872,4 @@ async function home(){
     if(session.role==='admin')await refreshAdmin();else await refreshStudent();
   }catch(e){logout()}
 }
-if(session)home();else landing();
+handleGoogleReturn().then(done=>{if(!done){if(session)home();else landing()}});
