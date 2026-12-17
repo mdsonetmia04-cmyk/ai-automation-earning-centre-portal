@@ -470,3 +470,21 @@ body.glass .hero-chips span{background:rgba(255,252,244,.92);border:1px solid rg
 body.glass .style-switch{background:rgba(255,252,244,.94);border:1px solid rgba(138,109,31,.55);
   color:#141310;font-weight:700}
 body.glass .style-switch .track{background:linear-gradient(90deg,#141310,#b8912a)}
+
+/* Playfair Display for English titles/headings (Sonet choice #2);
+   Bangla glyphs fall back to SolaimanLipi automatically. */
+@font-face{
+  font-family:'Playfair Display';
+  src:url('fonts/PlayfairDisplay-700.ttf') format('truetype');
+  font-weight:600 700;font-style:normal;font-display:swap;
+}
+@font-face{
+  font-family:'Playfair Display';
+  src:url('fonts/PlayfairDisplay-800.ttf') format('truetype');
+  font-weight:800 900;font-style:normal;font-display:swap;
+}
+:root{--font-title:'Playfair Display','SolaimanLipi','Hind Siliguri','Noto Sans Bengali',serif}
+h1,h2,h3,h4,.hero-official h2,.hero h2,.section-head h2,.section-head h3,
+.notice .notice-title,.stat,.progress-pct,.ring-center b{
+  font-family:var(--font-title);letter-spacing:.01em}
+.hero-motto{font-family:var(--font-title)}
