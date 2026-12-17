@@ -619,3 +619,6 @@ body.glass .site-footer .style-switch .track{background:linear-gradient(90deg,#1
   .fly-motto{font-size:.98rem;gap:8px}
   .fly-rule{width:22px}
 }
+.google-btn{background:#fff;color:#141310;border:1.5px solid #141310;display:inline-flex;align-items:center;gap:10px}
+.google-btn:hover{background:#141310;color:#fff}
+.google-btn .g-mark{font-family:Arial,sans-serif;font-weight:900;font-size:1.15rem;line-height:1}
