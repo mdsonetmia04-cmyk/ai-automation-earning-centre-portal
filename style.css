@@ -501,3 +501,57 @@ h1,h2,h3,h4,.hero-official h2,.hero h2,.section-head h2,.section-head h3,
   --font-title:'Marcellus','SolaimanLipi','Hind Siliguri','Noto Sans Bengali',serif;
 }
 body,button,.btn,input,select,textarea,label,summary,th,td{font-family:var(--font)}
+
+/* ===== Eagle hero (Sonet picture, text removed) + black/white header/footer buttons ===== */
+.hero-official,body.glass .hero-official{
+  background:#dedede url('hero-bg.jpg') center 58%/cover no-repeat;
+  border:2px solid #111;color:#111;min-height:430px;
+  grid-template-columns:minmax(0,600px) 1fr;padding:44px}
+.hero-official::before,body.glass .hero-official::before{background-image:none}
+.hero-official::after,body.glass .hero-official::after{
+  background:linear-gradient(90deg,rgba(244,244,244,.88) 0%,rgba(244,244,244,.62) 46%,rgba(244,244,244,0) 78%)}
+.hero-main,body.glass .hero-main{
+  background:rgba(255,255,255,.72);border:2px solid #111;border-radius:24px;padding:30px;
+  backdrop-filter:blur(14px) saturate(120%);-webkit-backdrop-filter:blur(14px) saturate(120%);
+  box-shadow:8px 8px 0 rgba(17,17,17,.9)}
+.hero-official h2,body.glass .hero-official h2{color:#0a0a0a;font-weight:900}
+.hero-official p,body.glass .hero-official p{color:#1c1c1c;font-weight:700}
+.hero-official .kicker,body.glass .hero-official .kicker{color:#111;font-weight:900;letter-spacing:.18em}
+.hero-motto,body.glass .hero-motto{color:#0a0a0a;font-weight:900}
+.hero-motto span,body.glass .hero-motto span{color:#0a0a0a}
+.hero-logo,body.glass .hero-logo{
+  align-self:start;justify-self:end;width:118px;background:rgba(255,255,255,.78);
+  border:2px solid #111;border-radius:20px;padding:10px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.hero-chips span,body.glass .hero-chips span{
+  background:#fff;border:2px solid #111;color:#0a0a0a;font-weight:800}
+.hero-actions button{font-weight:900;border:2px solid #111}
+.hero-actions .gold{background:#0a0a0a;color:#fff}
+.hero-actions .secondary{background:#fff;color:#0a0a0a}
+.hero-actions button:hover{background:#fff;color:#0a0a0a}
+.hero-actions .secondary:hover{background:#0a0a0a;color:#fff}
+@media(max-width:700px){
+  .hero-official,body.glass .hero-official{grid-template-columns:1fr;min-height:0;padding:24px 18px;
+    background-position:68% 60%}
+  .hero-official::after,body.glass .hero-official::after{
+    background:linear-gradient(180deg,rgba(244,244,244,.86),rgba(244,244,244,.55))}
+  .hero-logo,body.glass .hero-logo{width:84px;justify-self:start}
+  .hero-main,body.glass .hero-main{padding:22px;box-shadow:5px 5px 0 rgba(17,17,17,.9)}
+}
+/* Header + footer buttons: monochrome black/white bold, like the eagle image */
+.site-header #nav button,body.glass .site-header #nav button,
+.site-footer button,body.glass .site-footer button{
+  font-weight:900;letter-spacing:.02em;border:2px solid #0a0a0a;border-radius:999px;
+  box-shadow:3px 3px 0 rgba(10,10,10,.9)}
+.site-header #nav button,body.glass .site-header #nav button{background:#fff;color:#0a0a0a}
+.site-header #nav button.gold,body.glass .site-header #nav button.gold,
+.site-header #nav button:not(.secondary),body.glass .site-header #nav button:not(.secondary){
+  background:#0a0a0a;color:#fff}
+.site-header #nav button:hover,body.glass .site-header #nav button:hover{background:#0a0a0a;color:#fff}
+.site-header #nav button.gold:hover,body.glass .site-header #nav button.gold:hover,
+.site-header #nav button:not(.secondary):hover,body.glass .site-header #nav button:not(.secondary):hover{
+  background:#fff;color:#0a0a0a}
+.site-footer .style-switch,body.glass .site-footer .style-switch{background:#0a0a0a;color:#fff}
+.site-footer .style-switch:hover,body.glass .site-footer .style-switch:hover{background:#fff;color:#0a0a0a}
+.site-footer .style-switch .track,body.glass .site-footer .style-switch .track{
+  background:#fff;border:2px solid #0a0a0a}
