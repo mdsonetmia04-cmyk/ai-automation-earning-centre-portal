@@ -111,7 +111,7 @@ async function landing(){
       </div>
       <div class="hero-chips"><span>নোটিশ</span><span>Attendance</span><span>Homework</span><span>Microstock Progress</span></div>
     </div>
-    <div class="hero-logo"><img src="logo.png" alt="AI Automation &amp; Earning Centre logo"></div>
+    <div class="hero-logo"><img src="hero-logo.png" alt="AI Automation &amp; Earning Centre logo"></div>
   </section>`;
 }
 async function registerView(){
