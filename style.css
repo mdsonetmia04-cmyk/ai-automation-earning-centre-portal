@@ -555,3 +555,67 @@ body,button,.btn,input,select,textarea,label,summary,th,td{font-family:var(--fon
 .site-footer .style-switch:hover,body.glass .site-footer .style-switch:hover{background:#fff;color:#0a0a0a}
 .site-footer .style-switch .track,body.glass .site-footer .style-switch .track{
   background:#fff;border:2px solid #0a0a0a}
+
+/* ===== Mockup design (2026-12-17): cream sepia, gold wave, eagle FLY hero ===== */
+body{background:#f7f0e1}
+.site-header,body.glass .site-header{background:rgba(250,244,231,.96);color:#141310;border-bottom:0;
+  box-shadow:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.header-inner{max-width:none;padding:18px clamp(18px,4vw,64px) 4px}
+.brand-name{font-family:'Marcellus','SolaimanLipi',serif;font-size:clamp(1.25rem,2.6vw,2.15rem);
+  color:#141310!important;letter-spacing:.01em;line-height:1.15;white-space:nowrap}
+.gold-wave{display:block;width:100%;height:26px}
+.site-header .gold-wave{margin-top:2px}
+.site-header #nav button,body.glass .site-header #nav button{
+  background:transparent;color:#26231d;border:1.5px solid #a9871d;border-radius:999px;
+  padding:9px 30px;font-family:'Marcellus','SolaimanLipi',serif;font-weight:400;font-size:1.05rem;
+  box-shadow:none;letter-spacing:.02em}
+.site-header #nav button.gold,body.glass .site-header #nav button.gold,
+.site-header #nav button:not(.secondary),body.glass .site-header #nav button:not(.secondary){
+  background:#141310;color:#fff;border-color:#141310}
+.site-header #nav button:hover,body.glass .site-header #nav button:hover{background:#141310;color:#fff;transform:none}
+.site-header #nav button.gold:hover,body.glass .site-header #nav button.gold:hover,
+.site-header #nav button:not(.secondary):hover,body.glass .site-header #nav button:not(.secondary):hover{
+  background:transparent;color:#141310}
+.hero-fly{position:relative;width:100vw;margin:-26px calc(50% - 50vw) 0;aspect-ratio:1600/676;
+  background:#f3ead8 url('hero-fly.jpg') center/cover no-repeat;overflow:hidden}
+.hero-fly-text{position:absolute;left:16.5%;top:17%;color:#111;text-align:left}
+.fly-kicker{font-family:'Marcellus',serif;font-size:clamp(.8rem,1.9vw,1.9rem);letter-spacing:.38em;color:#1c1a16}
+.fly-title{font-family:'Arial Black',Arial,Helvetica,sans-serif;font-weight:900;
+  font-size:clamp(4rem,11.5vw,11.5rem);line-height:.98;letter-spacing:.005em;color:#0d0d0d;margin:.02em 0 .06em}
+.fly-motto{display:flex;align-items:center;gap:18px;font-family:'Marcellus',serif;
+  font-size:clamp(1rem,2vw,2rem);color:#1c1a16;white-space:nowrap}
+.fly-motto i{color:#b8912a;font-style:normal}
+.fly-rule{display:inline-block;width:clamp(34px,4.5vw,72px);height:1.5px;background:#b8912a}
+.site-footer,body.glass .site-footer{margin-top:0;background:#faf4e7;border-top:0;backdrop-filter:none}
+.site-footer .gold-wave{transform:scaleY(-1)}
+.footer-inner{max-width:none;padding:10px clamp(18px,4vw,64px) 8px;display:flex;gap:18px;
+  align-items:center;justify-content:space-between;flex-wrap:wrap;text-align:left}
+.footer-name{font-family:'Marcellus','SolaimanLipi',serif;font-size:clamp(1.05rem,1.7vw,1.4rem);color:#141310;
+  border-left:2px solid #b8912a;padding-left:16px}
+.footer-copy{font-family:'Marcellus','SolaimanLipi',serif;color:#26231d;font-size:clamp(.9rem,1.3vw,1.1rem)}
+.footer-switch{text-align:center;padding:4px 0 20px}
+.site-footer .style-switch,body.glass .site-footer .style-switch{margin-top:0;background:transparent;color:#26231d;
+  border:1.5px solid #a9871d;box-shadow:none;font-weight:400}
+.site-footer .style-switch:hover,body.glass .site-footer .style-switch:hover{background:#141310;color:#fff}
+.site-footer .style-switch .track,body.glass .site-footer .style-switch .track{background:#efe4cb;border:1.5px solid #a9871d}
+body.glass .style-switch .track{background:linear-gradient(90deg,#141310,#b8912a)}
+@media(max-width:700px){
+  .header-inner{padding:14px 16px 2px;gap:10px}
+  .brand-name{white-space:normal;font-size:1.3rem;flex:1 1 100%}
+  #nav{margin-left:0}
+  .site-header #nav button,body.glass .site-header #nav button{padding:7px 20px;font-size:.98rem}
+  .hero-fly{aspect-ratio:auto;height:430px;margin-top:-16px;background-position:66% center}
+  .hero-fly-text{left:7%;top:15%}
+  .fly-kicker{font-size:.85rem;letter-spacing:.32em}
+  .fly-title{font-size:5.6rem}
+  .fly-motto{font-size:1.15rem;gap:10px}
+  .footer-inner{justify-content:center;text-align:center}
+  .footer-name{border-left:0;padding-left:0}
+}
+body{display:flex;flex-direction:column;min-height:100vh}
+main{flex:1;width:100%}
+body.glass .site-footer .style-switch .track{background:linear-gradient(90deg,#141310,#b8912a);border-color:#141310}
+@media(max-width:700px){
+  .fly-motto{font-size:.98rem;gap:8px}
+  .fly-rule{width:22px}
+}

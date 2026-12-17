@@ -99,19 +99,12 @@ function statusBadge(s){
 async function landing(){
   nav();await loadTeams();
   $('#app').innerHTML=`
-  <section class="card hero hero-official">
-    <div class="hero-main">
-      <span class="kicker">Official Student Portal</span>
-      <h2>AI Automation &amp; Earning Centre</h2>
-      <div class="hero-motto">Learn <span>•</span> Create <span>•</span> Earn</div>
-      <p>শিক্ষার্থীদের সব তথ্য, এক ঠিকানায় — নোটিশ, Attendance, Homework, Classwork ও Microstock অগ্রগতি।</p>
-      <div class="hero-actions">
-        <button class="gold" onclick="registerView()">নিজের account বানান</button>
-        <button class="secondary" onclick="loginView()">Login করুন</button>
-      </div>
-      <div class="hero-chips"><span>নোটিশ</span><span>Attendance</span><span>Homework</span><span>Microstock Progress</span></div>
+  <section class="hero-fly" aria-label="AI Automation &amp; Earning Centre — Student Portal">
+    <div class="hero-fly-text">
+      <div class="fly-kicker">IT'S TIME TO</div>
+      <h1 class="fly-title">FLY</h1>
+      <div class="fly-motto"><span class="fly-rule"></span><span>Learn <i>•</i> Create <i>•</i> Earn</span><span class="fly-rule"></span></div>
     </div>
-    <div class="hero-logo"><img src="hero-logo.png" alt="AI Automation &amp; Earning Centre logo"></div>
   </section>`;
 }
 async function registerView(){
