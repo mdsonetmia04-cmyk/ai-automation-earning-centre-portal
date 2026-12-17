@@ -16,3 +16,5 @@ th,td{padding:9px;border-bottom:1px solid #e5e5e5;text-align:left;white-space:no
 .warn{background:#fff4d6;padding:12px;border-radius:10px}.ok{background:#e2f4e8;padding:12px;border-radius:10px}
 footer{text-align:center;padding:26px;color:#456}
 @media(max-width:640px){header h1{font-size:18px}main{padding:12px}}
+
+.notice{border:3px solid #15803d;background:#f0fdf4}.notice h3{font-size:1.4rem;color:#14532d}
