@@ -10,6 +10,7 @@ let session=JSON.parse(sessionStorage.getItem('aace_session')||'null');
 let bundle=null, adminData=null;
 let studentTab='overview', adminTab='overview';
 let adminReportTeam='সবাই', adminAttTeam='সবাই';
+let adminSearch='', adminStatusFilter='সবাই';
 let TEAMS=['Team 1','Team 2','Team 3','Team 4','Team 5','Team 6'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -106,15 +107,35 @@ function progressRing(pct,label){
   </div>`;
 }
 function annHtml(list){
+  const sorted=[...(list||[])].sort((x,y)=>(y.pinned?1:0)-(x.pinned?1:0));
   return `<section class="card notice">${sectionHead('নোটিশ')}${
-    list&&list.length?list.map(a=>`<article>
-      <span class="notice-title">${esc(a.title)}</span> <span class="badge">${esc(a.team)}</span>
+    sorted.length?sorted.map(a=>`<article>
+      ${a.pinned?'<span class="badge gold">📌 Pin করা</span> ':''}<span class="notice-title">${esc(a.title)}</span> <span class="badge">${esc(a.team)}</span>
       <small>${esc(String(a.created_at||a.date||'').slice(0,10))}</small><p>${esc(a.body)}</p></article>`).join('')
     :'<p>কোনো নোটিশ নেই।</p>'}</section>`;
 }
 function statusBadge(s){
   const map={approved:'',pending:'gold',suspended:'red',terminated:'red',rejected:'grey'};
   return `<span class="badge ${map[s]||'grey'}">${esc(s)}</span>`;
+}
+
+function classInfoHtml(info){
+  info=info||{};
+  const meet=safeUrl(info.meet_link);
+  return `<section class="card">${sectionHead('Class Schedule ও Meet Link','Class')}
+    <p><b>Schedule:</b> ${info.class_schedule?esc(info.class_schedule):'Admin এখনো schedule বসাননি।'}</p>
+    <p><b>Fixed Meet Link:</b> ${meet?'<a href="'+esc(meet)+'" target="_blank" rel="noopener">Class-এ Join করুন</a>':'Admin এখনো Meet link বসাননি।'}</p>
+  </section>`;
+}
+function resourcesHtml(list){
+  return `<section class="card">${sectionHead('Recordings ও Slides','Resources')}${
+    list&&list.length?list.map(r=>`<article><b>${esc(r.title)}</b> <span class="badge">${esc(r.kind||'Resource')}</span> <span class="badge">${esc(r.team||'সবাই')}</span>
+      ${safeUrl(r.url)?'<p><a href="'+esc(safeUrl(r.url))+'" target="_blank" rel="noopener">খুলুন</a></p>':'<p>'+esc(r.url||'')+'</p>'}</article>`).join('')
+    :'<p>এখনো কোনো recording বা slide যোগ করা হয়নি।</p>'}</section>`;
+}
+function deadlinePassed(a){
+  if(!a||!a.deadline)return false;
+  return dhakaToday()>String(a.deadline).slice(0,10);
 }
 
 /* ---------- 3. Landing / Auth ---------- */
@@ -127,6 +148,16 @@ async function landing(){
       <h1 class="fly-title">FLY</h1>
       <div class="fly-motto"><span class="fly-rule"></span><span>Learn <i>•</i> Create <i>•</i> Earn</span><span class="fly-rule"></span></div>
     </div>
+  </section>
+  <section class="card">${sectionHead('Course ও Admission','AI Automation & Earning Centre')}
+    <p>সম্পূর্ণ <b>online-only</b> প্রশিক্ষণ — ক্লাস ১ থেকে ২০। PC/Laptop ও Wi-Fi অবশ্যই লাগবে, mobile দিয়ে হবে না।</p>
+    <div class="grid">
+      ${statCard('Free','শিক্ষার্থী ও বেকারদের জন্য')}
+      ${statCard('৳1,000','চাকরিজীবী / ব্যবসায়ী / গৃহিণীদের registration (অগ্রিম)')}
+      ${statCard('$30','প্রথম income থেকে honorarium (সবার জন্য)')}
+    </div>
+    <p>ভর্তি ও তথ্যের জন্য: <a href="mailto:aiautomationcentre@gmail.com">aiautomationcentre@gmail.com</a> • WhatsApp: 01797953059</p>
+    <p><button onclick="registerView()">Register করুন</button> <button class="secondary" onclick="loginView()">Student Login</button></p>
   </section>`;
 }
 async function registerView(){
@@ -252,7 +283,7 @@ function myMicro(){
 function setStudentTab(t){studentTab=t;studentHome();window.scrollTo({top:0,behavior:'smooth'})}
 function studentHome(){
   nav();const c=myCounts();const ms=myMicro();
-  const tabs=[['overview','সারসংক্ষেপ'],['notice','নোটিশ'],['attendance','Attendance'],
+  const tabs=[['overview','সারসংক্ষেপ'],['class','Class ও Resources'],['notice','নোটিশ'],['attendance','Attendance'],
               ['work','HW ও Classwork'],['microstock','Microstock']];
   let body='';
   if(studentTab==='overview'){
@@ -281,6 +312,8 @@ function studentHome(){
           <div><label>নতুন Password আবার লিখুন</label><input name="confirm" type="password" required minlength="8" autocomplete="new-password"></div>
         </div><button>Password বদলান</button></form>`)}
     </div>`;
+  }else if(studentTab==='class'){
+    body=`<div class="tab-panel">${classInfoHtml(bundle.class_info)}${resourcesHtml(bundle.resources)}</div>`;
   }else if(studentTab==='notice'){
     body=`<div class="tab-panel">${annHtml(bundle.announcements)}</div>`;
   }else if(studentTab==='attendance'){
@@ -302,12 +335,14 @@ function studentHome(){
         <b>${esc(a.type)}: ${esc(a.title)}</b>
         ${a.deadline?`<span class="badge gold">শেষ সময় ${esc(a.deadline)}</span>`:''}
         ${a.note?`<p><small>${esc(a.note)}</small></p>`:''}
-        ${a.my?`<p class="ok">আমার জমা: <b>${esc(a.my.status)}</b>${a.my.reason?' — '+esc(a.my.reason):''}${safeUrl(a.my.proof)?' — <a href="'+esc(safeUrl(a.my.proof))+'" target="_blank" rel="noopener">Proof</a>':(a.my.proof?' — '+esc(a.my.proof):'')}</p>`:''}
-        <form data-assignment="${esc(a.id)}" onsubmit="submitWork(event)"><div class="form-grid">
+        ${a.my?`<p class="ok">আমার জমা: <b>${esc(a.my.status)}</b>${a.my.reason?' — '+esc(a.my.reason):''}${safeUrl(a.my.proof)?' — <a href="'+esc(safeUrl(a.my.proof))+'" target="_blank" rel="noopener">Proof</a>':(a.my.proof?' — '+esc(a.my.proof):'')}</p>
+        ${a.my.marks!=null?`<p><b>Marks:</b> ${esc(a.my.marks)}</p>`:''}${a.my.feedback?`<p><b>Trainer Feedback:</b> ${esc(a.my.feedback)}</p>`:''}`:''}
+        ${deadlinePassed(a)?'<p class="warn">Deadline শেষ — এখন আর জমা দেওয়া যাবে না।</p>':''}
+        <form data-assignment="${esc(a.id)}" onsubmit="submitWork(event)"><fieldset ${deadlinePassed(a)?'disabled':''}><div class="form-grid">
           <div><label>অবস্থা</label><select name="status"><option>Yes</option><option>No</option></select></div>
           <div><label>Proof link (Yes হলে, ঐচ্ছিক)</label><input name="proof" type="url" placeholder="https://..."></div>
           <div><label>কারণ (No হলে আবশ্যক)</label><input name="reason"></div>
-        </div><button>জমা দিন</button></form>
+        </div><button>জমা দিন</button></fieldset></form>
       </article>`).join('')||'<p>কোনো কাজ নেই।</p>'}
     </section></div>`;
   }else if(studentTab==='microstock'){
@@ -469,7 +504,7 @@ function adminHome(){
   if(adminData.teams&&adminData.teams.length)TEAMS=adminData.teams;
   const pending=adminData.accounts.filter(a=>a.status==='pending');
   const tabs=[['overview','সারসংক্ষেপ'],['students','শিক্ষার্থী'+(pending.length?' ('+pending.length+')':'')],
-              ['notice','নোটিশ'],['attendance','Attendance'],['work','HW ও Classwork'],
+              ['notice','নোটিশ'],['class','Class ও Resources'],['attendance','Attendance'],['work','HW ও Classwork'],
               ['microstock','Microstock'],['report','Report']];
   let body='';
 
@@ -533,8 +568,12 @@ function adminHome(){
           </tbody></table></div>`:'<p>কোনো pending registration নেই।</p>'}
       </section>
       <section class="card">${sectionHead('সব শিক্ষার্থীর Account','শুধু Admin')}
-        <p><small>তথ্য সম্পাদনা করতে শিক্ষার্থীর নামের নিচের heading-এ click করুন। সাময়িক বন্ধ (Suspend) ও স্থায়ী Terminate এখান থেকেই করা যাবে।</small></p>
-        ${adminData.accounts.length?adminData.accounts.map(a=>`<article class="card flat">
+        <div class="form-grid">
+          <div><label>Search (নাম / ID / Gmail / WhatsApp)</label><input id="adminSearch" value="${esc(adminSearch)}" placeholder="খুঁজুন..." oninput="adminSearch=this.value;adminHome();const el=document.getElementById('adminSearch');el.focus();el.setSelectionRange(el.value.length,el.value.length)"></div>
+          <div><label>Status Filter</label><select onchange="adminStatusFilter=this.value;adminHome()">${['সবাই','pending','approved','suspended','terminated','rejected'].map(x=>`<option ${x===adminStatusFilter?'selected':''}>${x}</option>`).join('')}</select></div>
+        </div>
+        <p><small>তথ্য সম্পাদনা করতে শিক্ষার্থীর নামের নিচের heading-এ click করুন।</small></p>
+        ${(()=>{const q=adminSearch.trim().toLowerCase();const list=adminData.accounts.filter(a=>(adminStatusFilter==='সবাই'||a.status===adminStatusFilter)&&(!q||[a.id,a.name,a.gmail,a.whatsapp,a.team].join(' ').toLowerCase().includes(q)));return list.length?list.map(a=>`<article class="card flat">
           <div class="person-row"><b>${esc(a.id)} — ${esc(a.name)}</b>
             <span class="badge">${esc(a.team)}</span>${statusBadge(a.status)}
             <span class="spacer">
@@ -558,7 +597,32 @@ function adminHome(){
               <input name="password" type="password" required minlength="8" autocomplete="new-password">
               <p><small>শিক্ষার্থী password ভুলে গেলে এখান থেকে নতুন password বসিয়ে তাকে জানিয়ে দিন।</small></p>
               <button>Password Reset করুন</button></form>`,true)}
-        </article>`).join(''):'<p>এখনো কোনো account নেই।</p>'}
+        </article>`).join(''):'<p>Search/filter-এ কোনো শিক্ষার্থী মেলেনি।</p>'})()}
+      </section>
+    </div>`;
+  }
+
+  else if(adminTab==='class'){
+    const info=adminData.class_info||{};
+    body=`<div class="tab-panel">
+      ${acc('Class Schedule ও Fixed Meet Link বসান',`
+        <form id="classInfo"><div class="form-grid">
+          <div class="full"><label>Class Schedule</label><textarea name="class_schedule" placeholder="যেমন: সপ্তাহে ৩ দিন, রাত ৯টা">${esc(info.class_schedule||'')}</textarea></div>
+          <div class="full"><label>Fixed Google Meet Link</label><input name="meet_link" type="url" placeholder="https://meet.google.com/..." value="${esc(info.meet_link||'')}"></div>
+        </div><button>সংরক্ষণ করুন</button></form>`)}
+      ${classInfoHtml(info)}
+      ${acc('Recording / Slide যোগ করুন',`
+        <form id="resourceAdd"><div class="form-grid">
+          <div><label>ধরন</label><select name="kind"><option>Recording</option><option>Slide</option><option>Resource</option></select></div>
+          <div><label>কাদের জন্য</label><select name="team"><option>সবাই</option>${teamOptions('')}</select></div>
+          <div><label>শিরোনাম</label><input name="title" required></div>
+          <div><label>Link</label><input name="url" type="url" required placeholder="https://..."></div>
+        </div><button>যোগ করুন</button></form>`)}
+      <section class="card">${sectionHead('সব Resources','শুধু Admin')}
+        ${(adminData.resources||[]).length?(adminData.resources||[]).map(r=>`<article><b>${esc(r.title)}</b> <span class="badge">${esc(r.kind||'')}</span> <span class="badge">${esc(r.team||'সবাই')}</span>
+          ${safeUrl(r.url)?'<a href="'+esc(safeUrl(r.url))+'" target="_blank" rel="noopener">খুলুন</a>':esc(r.url||'')}
+          <button class="small danger" data-id="${esc(r.id)}" onclick="if(confirm('Resource মুছে ফেলবেন?'))adminAction('resource_delete',{id:this.dataset.id})">Delete</button></article>`).join('')
+        :'<p>এখনো কোনো resource নেই।</p>'}
       </section>
     </div>`;
   }
@@ -571,7 +635,19 @@ function adminHome(){
           <div><label>শিরোনাম</label><input name="title" required></div>
           <div class="full"><label>লেখা</label><textarea name="body" required></textarea></div>
         </div><button>নোটিশ প্রকাশ করুন</button></form>`)}
-      ${annHtml(adminData.announcements)}
+      <section class="card">${sectionHead('সব নোটিশ','Edit / Pin / Delete')}
+        ${(adminData.announcements||[]).length?[...adminData.announcements].sort((x,y)=>(y.pinned?1:0)-(x.pinned?1:0)).map(a=>`<article class="card flat">
+          ${a.pinned?'<span class="badge gold">📌 Pin করা</span> ':''}<b>${esc(a.title)}</b> <span class="badge">${esc(a.team)}</span><p>${esc(a.body)}</p>
+          <button class="small secondary" data-id="${esc(a.id)}" data-pinned="${a.pinned?'1':''}" onclick="adminAction('announce_pin',{id:this.dataset.id,pinned:!this.dataset.pinned})">${a.pinned?'Unpin':'Pin'} করুন</button>
+          <button class="small danger" data-id="${esc(a.id)}" onclick="if(confirm('নোটিশ মুছে ফেলবেন?'))adminAction('announce_delete',{id:this.dataset.id})">Delete</button>
+          ${acc('Edit করুন — '+esc(a.title),`
+            <form data-id="${esc(a.id)}" onsubmit="event.preventDefault();adminAction('announce_edit',{id:this.dataset.id,...Object.fromEntries(new FormData(this))})"><div class="form-grid">
+              <div><label>কাদের কাছে যাবে</label><select name="team"><option ${a.team==='সবাই'?'selected':''}>সবাই</option>${teamOptions(a.team)}</select></div>
+              <div><label>শিরোনাম</label><input name="title" required value="${esc(a.title)}"></div>
+              <div class="full"><label>লেখা</label><textarea name="body" required>${esc(a.body)}</textarea></div>
+            </div><button>সংরক্ষণ করুন</button></form>`,true)}
+        </article>`).join(''):'<p>কোনো নোটিশ নেই।</p>'}
+      </section>
     </div>`;
   }
 
@@ -614,7 +690,11 @@ function adminHome(){
             <span class="badge gold">No ${s.filter(v=>v.status==='No').length}</span>
             ${s.length?`<div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>ID</th><th>অবস্থা</th><th>কারণ / Proof</th></tr></thead><tbody>
               ${s.map(v=>`<tr><td>${esc(v.id)}</td><td>${esc(v.status)}</td>
-                <td>${esc(v.reason)} ${safeUrl(v.proof)?'<a href="'+esc(safeUrl(v.proof))+'" target="_blank" rel="noopener">Proof</a>':esc(v.proof||'')}</td></tr>`).join('')}
+                <td>${esc(v.reason)} ${safeUrl(v.proof)?'<a href="'+esc(safeUrl(v.proof))+'" target="_blank" rel="noopener">Proof</a>':esc(v.proof||'')}
+                <form data-assignment="${esc(a.id)}" data-id="${esc(v.id)}" onsubmit="event.preventDefault();adminAction('grade_submission',{assignment_id:this.dataset.assignment,id:this.dataset.id,...Object.fromEntries(new FormData(this))})">
+                  <input name="marks" type="number" min="0" max="100" placeholder="Marks" value="${v.marks!=null?esc(v.marks):''}" style="max-width:90px">
+                  <input name="feedback" placeholder="Feedback" value="${esc(v.feedback||'')}">
+                  <button class="small">Marks/Feedback দিন</button></form></td></tr>`).join('')}
               </tbody></table></div>`:''}
           </article>`}).join('<hr>')||'<p>কোনো কাজ দেওয়া হয়নি।</p>'}
       </section>
@@ -676,6 +756,14 @@ function adminHome(){
     ${body}`;
 
   /* Bind forms of the active tab only */
+  const ci=$('#classInfo');
+  if(ci)ci.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+    if(d.meet_link&&d.meet_link.trim()&&!safeUrl(d.meet_link)){alert('Meet link অবশ্যই https:// দিয়ে শুরু হতে হবে।');return}
+    await adminAction('set_class_info',d)};
+  const ra=$('#resourceAdd');
+  if(ra)ra.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+    if(!safeUrl(d.url)){alert('Link অবশ্যই https:// দিয়ে শুরু হতে হবে।');return}
+    await adminAction('resource_add',d)};
   const ann=$('#ann');
   if(ann)ann.onsubmit=async e=>{e.preventDefault();await adminAction('announce',Object.fromEntries(new FormData(e.target)))};
   const asg=$('#asg');
