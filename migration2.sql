@@ -143,3 +143,57 @@ begin
  else return json_build_object('ok',false,'msg','unknown action'); end if;
  return json_build_object('ok',true);
 end $$;
+
+-- Teams dynamic + admin add student/team
+create or replace function public_teams() returns json language sql security definer set search_path=public as $$
+ select coalesce(json_agg(id order by id),'[]'::json) from teams $$;
+grant execute on function public_teams() to anon, authenticated;
+-- admin_bundle include teams
+create or replace function admin_bundle(p_hash text) returns json language plpgsql security definer set search_path=public as $$
+begin
+ if not admin_check(p_hash) then return json_build_object('ok',false,'msg','ভুল password।'); end if;
+ return json_build_object('ok',true,
+  'teams',(select coalesce(json_agg(id order by id),'[]'::json) from teams),
+  'accounts',(select coalesce(json_agg(json_build_object('id',unique_id,'name',name,'gmail',gmail,'whatsapp',whatsapp,'team',team,'details',details,'status',status,'rosterMatch',exists(select 1 from roster r where r.unique_id=accounts.unique_id and lower(coalesce(r.gmail,''))=lower(accounts.gmail))) order by unique_id),'[]'::json) from accounts),
+  'roster',(select coalesce(json_agg(json_build_object('id',unique_id,'name',name,'gmail',gmail,'team',team) order by unique_id),'[]'::json) from roster),
+  'announcements',(select coalesce(json_agg(row_to_json(x) order by x.created_at desc),'[]'::json) from announcements x),
+  'microstock',(select coalesce(json_agg(row_to_json(m) order by m.unique_id,m.label),'[]'::json) from microstock_accounts m),
+  'assignments',(select coalesce(json_agg(json_build_object('id',s.id,'team',s.team,'type',s.type,'title',s.title,'deadline',s.deadline,'note',s.note,'submissions',(select coalesce(json_agg(json_build_object('id',unique_id,'status',student_status,'reason',reason,'proof',proof)),'[]'::json) from submissions where assignment_id=s.id)) order by s.id),'[]'::json) from assignments s),
+  'attendance',(select coalesce(json_agg(json_build_object('date',class_date,'team',team,'id',unique_id,'present',present)),'[]'::json) from attendance));
+end $$;
+-- admin_action add_team / add_student (keep previous actions)
+create or replace function admin_action(p_hash text,p_action text,p_payload jsonb) returns json language plpgsql security definer set search_path=public as $$
+declare pid text;
+begin
+ if not admin_check(p_hash) then return json_build_object('ok',false,'msg','ভুল password।'); end if;
+ if p_action='add_team' then insert into teams values(p_payload->>'team') on conflict do nothing;
+ elsif p_action='add_student' then
+   insert into teams values(p_payload->>'team') on conflict do nothing;
+   insert into roster values(p_payload->>'id',p_payload->>'name',lower(p_payload->>'gmail'),p_payload->>'team')
+     on conflict(unique_id) do update set name=excluded.name,gmail=excluded.gmail,team=excluded.team;
+   if coalesce(p_payload->>'hash','')<>'' then
+     insert into accounts(unique_id,name,gmail,whatsapp,team,details,password_hash,status)
+     values(p_payload->>'id',p_payload->>'name',lower(p_payload->>'gmail'),p_payload->>'whatsapp',p_payload->>'team',p_payload->>'details',p_payload->>'hash',coalesce(nullif(p_payload->>'status',''),'approved'))
+     on conflict(unique_id) do update set name=excluded.name,gmail=excluded.gmail,whatsapp=excluded.whatsapp,team=excluded.team,details=excluded.details,status=excluded.status;
+   end if;
+ elsif p_action='decide' then update accounts set status=p_payload->>'status' where unique_id=p_payload->>'id';
+ elsif p_action='edit' then
+   update accounts set name=coalesce(nullif(p_payload->>'name',''),name),gmail=lower(coalesce(nullif(p_payload->>'gmail',''),gmail)),whatsapp=p_payload->>'whatsapp',team=p_payload->>'team',details=p_payload->>'details' where unique_id=p_payload->>'id';
+   update roster set name=coalesce(nullif(p_payload->>'name',''),name),gmail=lower(coalesce(nullif(p_payload->>'gmail',''),gmail)),team=p_payload->>'team' where unique_id=p_payload->>'id';
+ elsif p_action='suspend' then update accounts set status='suspended' where unique_id=p_payload->>'id' and status='approved';
+ elsif p_action='reactivate' then update accounts set status='approved' where unique_id=p_payload->>'id' and status='suspended';
+ elsif p_action='terminate' then update accounts set status='terminated' where unique_id=p_payload->>'id';
+ elsif p_action='microstock_edit' then
+   insert into microstock_accounts(unique_id,platform,label,account_name,account_email,total_files,approved_files,earning_usd,target_files,updated_at)
+   values(p_payload->>'id',coalesce(nullif(p_payload->>'platform',''),'Adobe Stock'),p_payload->>'label',p_payload->>'account_name',p_payload->>'account_email',coalesce((p_payload->>'total_files')::int,0),coalesce((p_payload->>'approved_files')::int,0),coalesce((p_payload->>'earning_usd')::numeric,0),coalesce((p_payload->>'target_files')::int,100),now())
+   on conflict(unique_id,label) do update set platform=excluded.platform,account_name=excluded.account_name,account_email=excluded.account_email,total_files=excluded.total_files,approved_files=excluded.approved_files,earning_usd=excluded.earning_usd,target_files=excluded.target_files,updated_at=now();
+ elsif p_action='announce' then insert into announcements(team,title,body) values(p_payload->>'team',p_payload->>'title',p_payload->>'body');
+ elsif p_action='assignment' then insert into assignments(team,type,title,deadline) values(p_payload->>'team',p_payload->>'type',p_payload->>'title',nullif(p_payload->>'deadline','')::date);
+ elsif p_action='attendance' then
+   for pid in select jsonb_array_elements_text(p_payload->'ids') loop
+     insert into attendance values((p_payload->>'date')::date,p_payload->>'team',pid,(p_payload->'present') ? pid)
+     on conflict(class_date,unique_id) do update set present=excluded.present,team=excluded.team;
+   end loop;
+ else return json_build_object('ok',false,'msg','unknown action'); end if;
+ return json_build_object('ok',true);
+end $$;
