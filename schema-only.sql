@@ -159,3 +159,9 @@ begin
  else return json_build_object('ok',false,'msg','unknown action'); end if;
  return json_build_object('ok',true);
 end $$;
+
+
+-- P0 fix (2026-12-17): seed_once আর public নয়। উপরের grant থাকলেও এই লাইনগুলো
+-- শেষে চলায় seed_once বন্ধ হয়ে যাবে। নতুন setup-এ seed দরকার হলে migration3.sql দেখুন।
+-- drop করলেই grant-ও মুছে যায়; function না থাকলেও error হবে না
+drop function if exists seed_once(jsonb,jsonb,jsonb);

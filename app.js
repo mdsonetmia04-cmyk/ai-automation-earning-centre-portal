@@ -9,10 +9,32 @@
 let session=JSON.parse(sessionStorage.getItem('aace_session')||'null');
 let bundle=null, adminData=null;
 let studentTab='overview', adminTab='overview';
+let adminReportTeam='সবাই', adminAttTeam='সবাই';
 let TEAMS=['Team 1','Team 2','Team 3','Team 4','Team 5','Team 6'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Legacy hash (শুধু পুরোনো login যাচাইয়ের জন্য; নতুন password-এ ব্যবহার নয়) */
 async function hash(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('aace:'+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+/* PBKDF2-SHA256, 210k iterations. Salt: student = ID+Gmail, admin = আলাদা fixed salt */
+async function pbkdf2Hash(password,salt){
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:210000,hash:'SHA-256'},key,256);
+  return 'pbkdf2$210000$'+[...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+const studentSalt=(id,gmail)=>'aace-student:'+String(id||'').trim().toLowerCase()+':'+String(gmail||'').trim().toLowerCase();
+const hashStudent=(pw,id,gmail)=>pbkdf2Hash(pw,studentSalt(id,gmail));
+const hashAdmin=pw=>pbkdf2Hash(pw,'aace-admin:ai-automation-earning-centre');
+const isAuthFail=msg=>/মেলেনি|ভুল password/.test(String(msg||''));
+/* শুধু http/https link-ই href হবে (javascript: ইত্যাদি বাদ) */
+function safeUrl(u){
+  try{const x=new URL(String(u||'').trim());return (x.protocol==='http:'||x.protocol==='https:')?x.href:''}catch(e){return ''}
+}
+const validId=id=>/^[A-Za-z0-9_-]{2,32}$/.test(String(id||'').trim());
+const validGmail=g=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(g||'').trim());
+const validWhatsapp=w=>/^\+?[0-9]{10,15}$/.test(String(w||'').replace(/[\s-]/g,''));
+function dhakaToday(){
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+}
 async function rpc(fn,args={}){
   const r=await fetch(window.SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',
     headers:{'apikey':window.SUPABASE_ANON_KEY,'Authorization':'Bearer '+window.SUPABASE_ANON_KEY,'Content-Type':'application/json'},
@@ -117,16 +139,23 @@ async function registerView(){
       <div><label>Gmail</label><input name="gmail" type="email" required autocomplete="email"></div>
       <div><label>WhatsApp নম্বর</label><input name="whatsapp" required autocomplete="tel"></div>
       <div><label>Team</label><select name="team">${teamOptions('Team 6')}</select></div>
-      <div><label>Password বসান</label><input name="password" type="password" required minlength="6" autocomplete="new-password"></div>
+      <div><label>Password বসান (কমপক্ষে ৮ অক্ষর)</label><input name="password" type="password" required minlength="8" autocomplete="new-password"></div>
+      <div><label>Password আবার লিখুন</label><input name="confirm" type="password" required minlength="8" autocomplete="new-password"></div>
       <div class="full"><label>ঠিকানা / বিস্তারিত তথ্য</label><textarea name="details"></textarea></div>
     </div>
+    <p><small>Unique ID ও Gmail সেন্টারের তালিকার সাথে হুবহু মিলতে হবে। না মিললে register হবে না — তখন Admin-এর সাথে যোগাযোগ করুন।</small></p>
     <button>Register জমা দিন</button></form><p class="err" id="msg"></p>
     <p><small>আগে থেকে account থাকলে <a href="#" onclick="loginView();return false">Login করুন</a>।</small></p>
   </section></div>`;
   $('#f').onsubmit=async e=>{
     e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+    if(!validId(d.id)){$('#msg').textContent='Unique ID ঠিক নয় (শুধু ইংরেজি অক্ষর, সংখ্যা, - ও _ চলবে)।';return}
+    if(!validGmail(d.gmail)){$('#msg').textContent='সঠিক Gmail লিখুন।';return}
+    if(!validWhatsapp(d.whatsapp)){$('#msg').textContent='সঠিক WhatsApp নম্বর লিখুন।';return}
+    if(d.password.length<8){$('#msg').textContent='Password কমপক্ষে ৮ অক্ষরের হতে হবে।';return}
+    if(d.password!==d.confirm){$('#msg').textContent='দুইবার লেখা password মেলেনি।';return}
     try{
-      const r=await rpc('register_student',{p_id:d.id.trim(),p_name:d.name,p_gmail:d.gmail,p_whatsapp:d.whatsapp,p_team:d.team,p_details:d.details,p_hash:await hash(d.password)});
+      const r=await rpc('register_student',{p_id:d.id.trim(),p_name:d.name,p_gmail:d.gmail.trim().toLowerCase(),p_whatsapp:d.whatsapp,p_team:d.team,p_details:d.details,p_hash:await hashStudent(d.password,d.id,d.gmail)});
       if(!r.ok){$('#msg').textContent=r.msg;return}
       $('#app').innerHTML=`<div class="auth-wrap"><section class="card ok"><h2>ধন্যবাদ, ${esc(d.name)}</h2>
         <p>Registration জমা হয়েছে। Admin approve করলে login করতে পারবেন।</p>
@@ -146,15 +175,25 @@ function loginView(){
       <label>Password</label><input name="password" type="password" required autocomplete="current-password">
       <button>Login</button>
     </form><p class="err" id="msg"></p>
-    <p><small>Account না থাকলে <a href="#" onclick="registerView();return false">Register করুন</a>।</small></p>
+    <p><small>Account না থাকলে <a href="#" onclick="registerView();return false">Register করুন</a>। Password ভুলে গেলে Admin-এর কাছে reset চাইতে হবে।</small></p>
   </section></div>`;
   $('#f').onsubmit=async e=>{
     e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
     try{
-      const h=await hash(d.password);
-      const r=await rpc('student_bundle',{p_id:d.id.trim(),p_gmail:d.gmail,p_hash:h});
+      const id=d.id.trim(),gmail=d.gmail.trim().toLowerCase();
+      let h=await hashStudent(d.password,id,gmail);
+      let r=await rpc('student_bundle',{p_id:id,p_gmail:gmail,p_hash:h});
+      if(!r.ok&&isAuthFail(r.msg)){
+        const legacy=await hash(d.password);
+        const r2=await rpc('student_bundle',{p_id:id,p_gmail:gmail,p_hash:legacy});
+        if(r2.ok){
+          r=r2;
+          try{const up=await rpc('change_password',{p_id:id,p_gmail:gmail,p_old_hash:legacy,p_new_hash:h});
+            if(!up.ok)h=legacy;}catch(e){h=legacy}
+        }else r=r2;
+      }
       if(!r.ok){$('#msg').textContent=r.msg;return}
-      bundle=r;session={role:'student',id:r.me.id,name:r.me.name,team:r.me.team,gmail:d.gmail,hash:h};
+      bundle=r;session={role:'student',id:r.me.id,name:r.me.name,team:r.me.team,gmail:gmail,hash:h};
       sessionStorage.setItem('aace_session',JSON.stringify(session));studentTab='overview';studentHome();
     }catch(err){$('#msg').textContent=err.message}
   };
@@ -163,14 +202,26 @@ function adminView(){
   nav();
   $('#app').innerHTML=`<div class="auth-wrap"><section class="card">
     ${sectionHead('Admin Login','Administration')}
-    <div class="warn">প্রথমবার নিজের Admin password বসালেই সেটাই Admin password হবে। কারো সাথে share করবেন না।</div>
+    <div class="warn">Admin password আগে থেকে সেট করা থাকতে হবে। কারো সাথে share করবেন না।</div>
     <form id="f"><label>Admin password</label><input name="password" type="password" required autocomplete="current-password">
     <button>Admin-এ ঢুকুন</button></form><p class="err" id="msg"></p>
   </section></div>`;
   $('#f').onsubmit=async e=>{
-    e.preventDefault();const h=await hash(new FormData(e.target).get('password'));
+    e.preventDefault();const pw=new FormData(e.target).get('password');
     try{
-      const r=await rpc('admin_bundle',{p_hash:h});
+      let h=await hashAdmin(pw);
+      let r=await rpc('admin_bundle',{p_hash:h});
+      if(!r.ok&&isAuthFail(r.msg)){
+        const legacy=await hash(pw);
+        const r2=await rpc('admin_bundle',{p_hash:legacy});
+        if(r2.ok){
+          r=r2;
+          try{
+            const up=await rpc('admin_action',{p_hash:legacy,p_action:'change_admin_password',p_payload:{new_hash:h}});
+            if(!up.ok)h=legacy;
+          }catch(e){h=legacy}
+        }else r=r2;
+      }
       if(!r.ok){$('#msg').textContent=r.msg;return}
       adminData=r;session={role:'admin',name:'Admin',hash:h};
       sessionStorage.setItem('aace_session',JSON.stringify(session));adminTab='overview';adminHome();
@@ -223,6 +274,12 @@ function studentHome(){
         </div>
       </section>
       ${annHtml(bundle.announcements)}
+      ${acc('Password বদলান',`
+        <form onsubmit="changeStudentPassword(event)"><div class="form-grid">
+          <div><label>বর্তমান Password</label><input name="current" type="password" required autocomplete="current-password"></div>
+          <div><label>নতুন Password (কমপক্ষে ৮ অক্ষর)</label><input name="next" type="password" required minlength="8" autocomplete="new-password"></div>
+          <div><label>নতুন Password আবার লিখুন</label><input name="confirm" type="password" required minlength="8" autocomplete="new-password"></div>
+        </div><button>Password বদলান</button></form>`)}
     </div>`;
   }else if(studentTab==='notice'){
     body=`<div class="tab-panel">${annHtml(bundle.announcements)}</div>`;
@@ -230,8 +287,8 @@ function studentHome(){
     body=`<div class="tab-panel"><section class="card">${sectionHead('আমার Attendance','Attendance')}
       <div class="grid">${statCard(c.pct+'%','উপস্থিতির হার',c.pct)}${statCard(c.present,'দিন Present')}${statCard(c.total-c.present,'দিন Absent')}</div>
       ${progressBar(c.pct,'0%','100%')}
-      ${bundle.attendance.length?`<div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>অবস্থা</th></tr></thead><tbody>
-        ${bundle.attendance.map(x=>`<tr><td>${esc(x.date)}</td><td>${x.present?'<span class="badge">Present</span>':'<span class="badge red">Absent</span>'}</td></tr>`).join('')}
+      ${bundle.attendance.length?`<div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>Class</th><th>অবস্থা</th></tr></thead><tbody>
+        ${bundle.attendance.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.session||'Class')}</td><td>${x.present?'<span class="badge">Present</span>':'<span class="badge red">Absent</span>'}</td></tr>`).join('')}
         </tbody></table></div>`
         :'<p>এখনো attendance দেওয়া হয়নি। Attendance Admin/Trainer দেবেন।</p>'}
     </section></div>`;
@@ -245,10 +302,10 @@ function studentHome(){
         <b>${esc(a.type)}: ${esc(a.title)}</b>
         ${a.deadline?`<span class="badge gold">শেষ সময় ${esc(a.deadline)}</span>`:''}
         ${a.note?`<p><small>${esc(a.note)}</small></p>`:''}
-        ${a.my?`<p class="ok">আমার জমা: <b>${esc(a.my.status)}</b>${a.my.reason?' — '+esc(a.my.reason):''}${a.my.proof?' — <a href="'+esc(a.my.proof)+'" target="_blank" rel="noopener">Proof</a>':''}</p>`:''}
-        <form onsubmit="submitWork(event,${a.id})"><div class="form-grid">
+        ${a.my?`<p class="ok">আমার জমা: <b>${esc(a.my.status)}</b>${a.my.reason?' — '+esc(a.my.reason):''}${safeUrl(a.my.proof)?' — <a href="'+esc(safeUrl(a.my.proof))+'" target="_blank" rel="noopener">Proof</a>':(a.my.proof?' — '+esc(a.my.proof):'')}</p>`:''}
+        <form data-assignment="${esc(a.id)}" onsubmit="submitWork(event)"><div class="form-grid">
           <div><label>অবস্থা</label><select name="status"><option>Yes</option><option>No</option></select></div>
-          <div><label>Proof link (Yes হলে, ঐচ্ছিক)</label><input name="proof" placeholder="https://..."></div>
+          <div><label>Proof link (Yes হলে, ঐচ্ছিক)</label><input name="proof" type="url" placeholder="https://..."></div>
           <div><label>কারণ (No হলে আবশ্যক)</label><input name="reason"></div>
         </div><button>জমা দিন</button></form>
       </article>`).join('')||'<p>কোনো কাজ নেই।</p>'}
@@ -301,15 +358,76 @@ async function saveMicro(e){
     await refreshStudent();
   }catch(err){alert(err.message)}
 }
-async function submitWork(e,aid){
-  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+async function submitWork(e){
+  e.preventDefault();const aid=e.target.dataset.assignment;const d=Object.fromEntries(new FormData(e.target));
   if(d.status==='No'&&!d.reason.trim()){alert('No দিলে কারণ লিখতেই হবে।');return}
+  if(d.proof&&d.proof.trim()&&!safeUrl(d.proof)){alert('Proof link অবশ্যই http:// বা https:// দিয়ে শুরু হতে হবে।');return}
   try{
     const r=await rpc('submit_work',{p_id:session.id,p_gmail:session.gmail,p_hash:session.hash,
       p_assignment:aid,p_status:d.status,p_reason:d.reason,p_proof:d.proof});
     if(!r.ok){alert(r.msg);return}
     await refreshStudent();
   }catch(err){alert(err.message)}
+}
+
+/* Password বদল / Admin কাজ (ID data-attribute থেকে, inline onclick-এ ID নয়) */
+async function changeStudentPassword(e){
+  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+  if(d.next.length<8){alert('নতুন password কমপক্ষে ৮ অক্ষরের হতে হবে।');return}
+  if(d.next!==d.confirm){alert('দুইবার লেখা নতুন password মেলেনি।');return}
+  try{
+    const newHash=await hashStudent(d.next,session.id,session.gmail);
+    let r=await rpc('change_password',{p_id:session.id,p_gmail:session.gmail,
+      p_old_hash:await hashStudent(d.current,session.id,session.gmail),p_new_hash:newHash});
+    if(!r.ok&&isAuthFail(r.msg))
+      r=await rpc('change_password',{p_id:session.id,p_gmail:session.gmail,
+        p_old_hash:await hash(d.current),p_new_hash:newHash});
+    if(!r.ok){alert(r.msg);return}
+    session.hash=newHash;sessionStorage.setItem('aace_session',JSON.stringify(session));
+    alert('Password বদলানো হয়েছে।');await refreshStudent();
+  }catch(err){alert('Password বদলানো যায়নি: '+err.message)}
+}
+async function changeAdminPassword(e){
+  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+  if(d.next.length<8){alert('নতুন Admin password কমপক্ষে ৮ অক্ষরের হতে হবে।');return}
+  if(d.next!==d.confirm){alert('দুইবার লেখা নতুন password মেলেনি।');return}
+  const curNew=await hashAdmin(d.current),curLegacy=await hash(d.current);
+  if(curNew!==session.hash&&curLegacy!==session.hash){alert('বর্তমান Admin password মেলেনি।');return}
+  try{
+    const newHash=await hashAdmin(d.next);
+    const r=await rpc('admin_action',{p_hash:session.hash,p_action:'change_admin_password',p_payload:{new_hash:newHash}});
+    if(!r.ok){alert(r.msg);return}
+    session.hash=newHash;sessionStorage.setItem('aace_session',JSON.stringify(session));
+    alert('Admin password বদলানো হয়েছে।');await refreshAdmin();
+  }catch(err){alert('Admin password বদলানো যায়নি: '+err.message)}
+}
+async function resetStudentPassword(e){
+  e.preventDefault();const id=e.target.dataset.id;
+  const pw=new FormData(e.target).get('password');
+  if(!pw||pw.length<8){alert('নতুন password কমপক্ষে ৮ অক্ষরের হতে হবে।');return}
+  const a=(adminData.accounts||[]).find(x=>String(x.id)===String(id));
+  if(!a){alert('শিক্ষার্থী পাওয়া যায়নি।');return}
+  await adminAction('reset_password',{id,new_hash:await hashStudent(pw,id,a.gmail)});
+}
+function adminDecide(btn){adminAction('decide',{id:btn.dataset.id,status:btn.dataset.status})}
+function adminStatusAction(btn){
+  const msgs={suspend:'সাময়িক access বন্ধ করবেন?',reactivate:'আবার চালু করবেন?',
+    terminate:'স্থায়ীভাবে terminate করবেন? Login আর হবে না।'};
+  if(btn.dataset.action==='reactivate'||confirm(msgs[btn.dataset.action]))
+    adminAction(btn.dataset.action,{id:btn.dataset.id});
+}
+function setAdminReportTeam(t){adminReportTeam=t;adminHome()}
+function setAdminAttTeam(t){adminAttTeam=t;adminHome()}
+function mergedPeople(team){
+  const map=new Map();
+  (adminData.roster||[]).forEach(r=>map.set(String(r.id),{...r}));
+  (adminData.accounts||[]).forEach(a=>{const k=String(a.id);map.set(k,{...(map.get(k)||{}),...a})});
+  const all=[...map.values()];
+  return team&&team!=='সবাই'?all.filter(p=>p.team===team):all;
+}
+function teamSelectHtml(current,fn){
+  return `<label>Team বেছে নিন</label><select onchange="${fn}(this.value)">${
+    ['সবাই',...TEAMS].map(t=>`<option ${t===current?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
 }
 
 /* ---------- 5. Admin (সবার সব তথ্য, edit / suspend / terminate) ---------- */
@@ -326,12 +444,13 @@ async function adminAction(action,payload){
 }
 async function addStudent(e){
   e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
-  d.hash=d.password?await hash(d.password):'';delete d.password;
+  if(d.password&&d.password.length<8){alert('Password কমপক্ষে ৮ অক্ষরের হতে হবে।');return}
+  d.hash=d.password?await hashStudent(d.password,d.id,d.gmail):'';delete d.password;
   await adminAction('add_student',d);
 }
 async function adminMicro(e){e.preventDefault();await adminAction('microstock_edit',Object.fromEntries(new FormData(e.target)))}
-async function editStudent(e,id){
-  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+async function editStudent(e){
+  e.preventDefault();const id=e.target.dataset.id;const d=Object.fromEntries(new FormData(e.target));
   await adminAction('edit',{id,...d});
 }
 function countsFor(id,team){
@@ -359,7 +478,7 @@ function adminHome(){
       <div class="grid">
         ${statCard(pending.length,'Approval বাকি')}
         ${statCard(adminData.accounts.filter(a=>a.status==='approved').length,'Approved শিক্ষার্থী')}
-        ${statCard(adminData.roster.length,'Team 6 তালিকা')}
+        ${statCard(adminData.roster.length,'মোট তালিকা (সব Team)')}
         ${statCard('$'+(adminData.microstock||[]).reduce((a,x)=>a+Number(x.earning_usd||0),0).toFixed(2),'সবার মোট Microstock Earning')}
       </div>
       <section class="card">${sectionHead('Team অনুযায়ী হিসাব','Teams')}
@@ -378,6 +497,12 @@ function adminHome(){
           <label>Team-এর নাম</label><input name="team" required placeholder="Team 7">
           <button>Team যোগ করুন</button>
         </form>`)}
+      ${acc('Admin Password বদলান',`
+        <form onsubmit="changeAdminPassword(event)"><div class="form-grid">
+          <div><label>বর্তমান Admin Password</label><input name="current" type="password" required autocomplete="current-password"></div>
+          <div><label>নতুন Password (কমপক্ষে ৮ অক্ষর)</label><input name="next" type="password" required minlength="8" autocomplete="new-password"></div>
+          <div><label>নতুন Password আবার লিখুন</label><input name="confirm" type="password" required minlength="8" autocomplete="new-password"></div>
+        </div><button>Admin Password বদলান</button></form>`)}
       ${pending.length?`<section class="card">${sectionHead('Approval বাকি আছে','Pending')}
         <p>${pending.length} জন শিক্ষার্থীর registration approval-এর অপেক্ষায় আছে।</p>
         <button onclick="setAdminTab('students')">শিক্ষার্থী তালিকায় যান</button></section>`:''}
@@ -393,7 +518,7 @@ function adminHome(){
           <div><label>Gmail</label><input name="gmail" type="email" required></div>
           <div><label>WhatsApp</label><input name="whatsapp"></div>
           <div><label>Team</label><select name="team">${teamOptions('Team 6')}</select></div>
-          <div><label>Password (দিলে account-সহ তৈরি হবে, না দিলে শুধু তালিকায় যোগ হবে)</label><input name="password" type="password"></div>
+          <div><label>Password (কমপক্ষে ৮ অক্ষর; দিলে account-সহ তৈরি হবে, না দিলে শুধু তালিকায় যোগ হবে)</label><input name="password" type="password" minlength="8"></div>
           <div><label>Account অবস্থা</label><select name="status">
             <option value="approved">Approved (সরাসরি login পারবে)</option>
             <option value="pending">Pending</option></select></div>
@@ -403,8 +528,8 @@ function adminHome(){
         ${pending.length?`<div class="table-wrap"><table><thead><tr><th>ID</th><th>নাম</th><th>Gmail</th><th>WhatsApp</th><th>Team</th><th>তালিকা মিল</th><th>কাজ</th></tr></thead><tbody>
           ${pending.map(a=>`<tr><td>${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.gmail)}</td><td>${esc(a.whatsapp)}</td><td>${esc(a.team)}</td>
             <td>${a.rosterMatch?'<span class="badge">মিলেছে</span>':'<span class="badge gold">যাচাই করুন</span>'}</td>
-            <td><button class="small" onclick="adminAction('decide',{id:'${esc(a.id)}',status:'approved'})">Approve</button>
-                <button class="small danger" onclick="adminAction('decide',{id:'${esc(a.id)}',status:'rejected'})">Reject</button></td></tr>`).join('')}
+            <td><button class="small" data-id="${esc(a.id)}" data-status="approved" onclick="adminDecide(this)">Approve</button>
+                <button class="small danger" data-id="${esc(a.id)}" data-status="rejected" onclick="adminDecide(this)">Reject</button></td></tr>`).join('')}
           </tbody></table></div>`:'<p>কোনো pending registration নেই।</p>'}
       </section>
       <section class="card">${sectionHead('সব শিক্ষার্থীর Account','শুধু Admin')}
@@ -413,20 +538,26 @@ function adminHome(){
           <div class="person-row"><b>${esc(a.id)} — ${esc(a.name)}</b>
             <span class="badge">${esc(a.team)}</span>${statusBadge(a.status)}
             <span class="spacer">
-              ${a.status==='approved'?`<button class="small danger" onclick="if(confirm('সাময়িক access বন্ধ করবেন?'))adminAction('suspend',{id:'${esc(a.id)}'})">সাময়িক বন্ধ (Suspend)</button>`:''}
-              ${a.status==='suspended'?`<button class="small" onclick="adminAction('reactivate',{id:'${esc(a.id)}'})">আবার চালু করুন</button>`:''}
-              ${a.status!=='terminated'?`<button class="small danger" onclick="if(confirm('স্থায়ীভাবে terminate করবেন? Login আর হবে না।'))adminAction('terminate',{id:'${esc(a.id)}'})">Terminate</button>`:''}
+              ${a.status==='approved'?`<button class="small danger" data-id="${esc(a.id)}" data-action="suspend" onclick="adminStatusAction(this)">সাময়িক বন্ধ (Suspend)</button>`:''}
+              ${a.status==='suspended'?`<button class="small" data-id="${esc(a.id)}" data-action="reactivate" onclick="adminStatusAction(this)">আবার চালু করুন</button>`:''}
+              ${a.status!=='terminated'?`<button class="small danger" data-id="${esc(a.id)}" data-action="terminate" onclick="adminStatusAction(this)">Terminate</button>`:''}
             </span>
           </div>
           <p><small>${esc(a.gmail)} • ${esc(a.whatsapp)}</small></p>
           ${acc('তথ্য সম্পাদনা করুন — '+esc(a.name),`
-            <form onsubmit="editStudent(event,'${esc(a.id)}')"><div class="form-grid">
+            <form data-id="${esc(a.id)}" onsubmit="editStudent(event)"><div class="form-grid">
               <div><label>নাম</label><input name="name" value="${esc(a.name)}"></div>
               <div><label>Gmail</label><input name="gmail" type="email" value="${esc(a.gmail)}"></div>
               <div><label>WhatsApp</label><input name="whatsapp" value="${esc(a.whatsapp)}"></div>
               <div><label>Team</label><select name="team">${teamOptions(a.team)}</select></div>
               <div class="full"><label>বিস্তারিত তথ্য</label><textarea name="details">${esc(a.details)}</textarea></div>
             </div><button>তথ্য সংরক্ষণ করুন</button></form>`,true)}
+          ${acc('Password Reset করুন — '+esc(a.name),`
+            <form data-id="${esc(a.id)}" onsubmit="resetStudentPassword(event)">
+              <label>নতুন Password (কমপক্ষে ৮ অক্ষর)</label>
+              <input name="password" type="password" required minlength="8" autocomplete="new-password">
+              <p><small>শিক্ষার্থী password ভুলে গেলে এখান থেকে নতুন password বসিয়ে তাকে জানিয়ে দিন।</small></p>
+              <button>Password Reset করুন</button></form>`,true)}
         </article>`).join(''):'<p>এখনো কোনো account নেই।</p>'}
       </section>
     </div>`;
@@ -449,17 +580,19 @@ function adminHome(){
       ${acc('Attendance যোগ করুন',`
         <form id="att">
           <div class="form-grid">
-            <div><label>তারিখ</label><input name="date" type="date" required value="${new Date().toISOString().slice(0,10)}"></div>
+            <div><label>তারিখ</label><input name="date" type="date" required value="${dhakaToday()}"></div>
             <div><label>Team</label><select name="team" id="attTeam">${teamOptions('Team 6')}</select></div>
+            <div><label>Class / Session-এর নাম</label><input name="session" required value="Class" placeholder="Class 1"></div>
           </div>
           <p><small>যারা Present, তাদের নামে tick দিন। বাকিরা Absent হিসেবে count হবে।</small></p>
           <div id="attList"></div>
           <p><button>Attendance সংরক্ষণ করুন</button></p>
         </form>`)}
-      <section class="card">${sectionHead('Attendance সারসংক্ষেপ — Team 6','Attendance')}
-        <div class="table-wrap"><table><thead><tr><th>ID</th><th>নাম</th><th>Present</th><th>মোট দিন</th><th>হার</th></tr></thead><tbody>
-        ${adminData.roster.map(r=>{const c=countsFor(r.id,r.team);
-          return `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${c.present}</td><td>${c.total}</td><td>${c.pct}%</td></tr>`}).join('')}
+      <section class="card">${sectionHead('Attendance সারসংক্ষেপ','Attendance')}
+        ${teamSelectHtml(adminAttTeam,'setAdminAttTeam')}
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>নাম</th><th>Team</th><th>Present</th><th>মোট Class</th><th>হার</th></tr></thead><tbody>
+        ${mergedPeople(adminAttTeam).map(r=>{const c=countsFor(r.id,r.team);
+          return `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${c.present}</td><td>${c.total}</td><td>${c.pct}%</td></tr>`}).join('')}
         </tbody></table></div>
       </section>
     </div>`;
@@ -481,7 +614,7 @@ function adminHome(){
             <span class="badge gold">No ${s.filter(v=>v.status==='No').length}</span>
             ${s.length?`<div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>ID</th><th>অবস্থা</th><th>কারণ / Proof</th></tr></thead><tbody>
               ${s.map(v=>`<tr><td>${esc(v.id)}</td><td>${esc(v.status)}</td>
-                <td>${esc(v.reason)} ${v.proof?'<a href="'+esc(v.proof)+'" target="_blank" rel="noopener">Proof</a>':''}</td></tr>`).join('')}
+                <td>${esc(v.reason)} ${safeUrl(v.proof)?'<a href="'+esc(safeUrl(v.proof))+'" target="_blank" rel="noopener">Proof</a>':esc(v.proof||'')}</td></tr>`).join('')}
               </tbody></table></div>`:''}
           </article>`}).join('<hr>')||'<p>কোনো কাজ দেওয়া হয়নি।</p>'}
       </section>
@@ -521,12 +654,13 @@ function adminHome(){
   }
 
   else if(adminTab==='report'){
-    body=`<div class="tab-panel"><section class="card">${sectionHead('Report — Team 6','Report')}
+    body=`<div class="tab-panel"><section class="card">${sectionHead('Report','Report')}
+      ${teamSelectHtml(adminReportTeam,'setAdminReportTeam')}
       <p><button class="secondary" onclick="exportCsv()">CSV Download</button></p>
-      <div class="table-wrap"><table><thead><tr><th>ID</th><th>নাম</th><th>Account</th><th>Attendance</th><th>HW Yes/Total</th><th>HW No</th><th>Classwork Yes/Total</th></tr></thead><tbody>
-      ${adminData.roster.map(r=>{const c=countsFor(r.id,r.team);
+      <div class="table-wrap"><table><thead><tr><th>ID</th><th>নাম</th><th>Team</th><th>Account</th><th>Attendance</th><th>HW Yes/Total</th><th>HW No</th><th>Classwork Yes/Total</th></tr></thead><tbody>
+      ${mergedPeople(adminReportTeam).map(r=>{const c=countsFor(r.id,r.team);
         const a=adminData.accounts.find(x=>String(x.id)===String(r.id));
-        return `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${a?statusBadge(a.status):'<span class="badge grey">register করেনি</span>'}</td>
+        return `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${a?statusBadge(a.status):'<span class="badge grey">register করেনি</span>'}</td>
           <td>${c.pct}% (${c.present}/${c.total})</td><td>${c.hw.y}/${c.hw.t}</td><td>${c.hw.n}</td><td>${c.cw.y}/${c.cw.t}</td></tr>`}).join('')}
       </tbody></table></div>
     </section></div>`;
@@ -548,8 +682,7 @@ function adminHome(){
   if(asg)asg.onsubmit=async e=>{e.preventDefault();await adminAction('assignment',Object.fromEntries(new FormData(e.target)))};
   const attTeam=$('#attTeam');
   if(attTeam){
-    const peopleFor=team=>team==='Team 6'?adminData.roster
-      :adminData.accounts.filter(a=>a.team===team&&a.status==='approved');
+    const peopleFor=team=>mergedPeople(team);
     const renderAtt=()=>{
       const people=peopleFor(attTeam.value);
       $('#attList').innerHTML=people.length
@@ -559,7 +692,7 @@ function adminHome(){
     attTeam.onchange=renderAtt;renderAtt();
     $('#att').onsubmit=async e=>{
       e.preventDefault();const f=new FormData(e.target);const team=f.get('team');
-      await adminAction('attendance',{date:f.get('date'),team,
+      await adminAction('attendance',{date:f.get('date'),team,session:(f.get('session')||'Class').trim()||'Class',
         ids:peopleFor(team).map(p=>String(p.id)),present:f.getAll('present').map(String)});
     };
   }
@@ -568,13 +701,13 @@ function adminHome(){
 /* ---------- 6. Report export / Boot ---------- */
 function exportCsv(){
   const rows=[['ID','Name','Gmail','Team','Account','Attendance %','Present','Total','HW Yes','HW No','HW Total','Classwork Yes','Classwork Total']];
-  adminData.roster.forEach(r=>{
+  mergedPeople(adminReportTeam).forEach(r=>{
     const c=countsFor(r.id,r.team);
     const a=adminData.accounts.find(x=>String(x.id)===String(r.id));
     rows.push([r.id,r.name,r.gmail,r.team,a?a.status:'not registered',c.pct,c.present,c.total,c.hw.y,c.hw.n,c.hw.t,c.cw.y,c.cw.t]);
   });
   const blob=new Blob(['\ufeff'+rows.map(r=>r.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')).join('\n')],{type:'text/csv'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='team6-report.csv';a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='portal-report-'+(adminReportTeam==='সবাই'?'all-teams':adminReportTeam.replace(/\s+/g,'-').toLowerCase())+'.csv';a.click();
 }
 async function home(){
   if(!session)return landing();
