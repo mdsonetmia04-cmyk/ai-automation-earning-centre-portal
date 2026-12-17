@@ -1,0 +1,18 @@
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Hind Siliguri',sans-serif;background:#f4f8f4;color:#123}
+header{background:#063d24;color:#fff;display:flex;gap:14px;align-items:center;padding:14px 20px;flex-wrap:wrap}
+header img{width:58px;height:58px;object-fit:contain;background:#fff;border-radius:12px;padding:4px}
+header h1{margin:0;font-size:22px}header p{margin:2px 0;color:#bfe8cf}
+nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+button,.btn{background:#0a7a45;color:#fff;border:0;padding:10px 16px;border-radius:10px;cursor:pointer;font-size:15px;text-decoration:none;display:inline-block}
+button.secondary{background:#fff;color:#063d24;border:1px solid #0a7a45}button.danger{background:#b42318}
+main{max-width:1100px;margin:auto;padding:20px}
+.card{background:#fff;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 2px 12px #0001}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.stat{font-size:34px;font-weight:800;color:#063d24}
+input,select,textarea{width:100%;padding:11px;margin:6px 0 14px;border:1px solid #bbb;border-radius:10px;font-size:16px}
+label{font-weight:600}table{width:100%;border-collapse:collapse;overflow-x:auto;display:block}
+th,td{padding:9px;border-bottom:1px solid #e5e5e5;text-align:left;white-space:nowrap}
+.badge{background:#e2f4e8;color:#063d24;padding:3px 9px;border-radius:20px;font-size:13px}
+.warn{background:#fff4d6;padding:12px;border-radius:10px}.ok{background:#e2f4e8;padding:12px;border-radius:10px}
+footer{text-align:center;padding:26px;color:#456}
+@media(max-width:640px){header h1{font-size:18px}main{padding:12px}}
