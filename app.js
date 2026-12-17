@@ -84,7 +84,7 @@ function progressRing(pct,label){
   </div>`;
 }
 function annHtml(list){
-  return `<section class="card notice">${sectionHead('নোটিশ / Announcement','Official Notice')}${
+  return `<section class="card notice">${sectionHead('নোটিশ')}${
     list&&list.length?list.map(a=>`<article>
       <span class="notice-title">${esc(a.title)}</span> <span class="badge">${esc(a.team)}</span>
       <small>${esc(String(a.created_at||a.date||'').slice(0,10))}</small><p>${esc(a.body)}</p></article>`).join('')
@@ -120,7 +120,7 @@ async function registerView(){
     ${sectionHead('Register করুন','New Account')}
     <form id="f"><div class="form-grid">
       <div><label>নাম</label><input name="name" required autocomplete="name"></div>
-      <div><label>Unique ID</label><input name="id" required placeholder="যেমন 601"></div>
+      <div><label>Unique ID</label><input name="id" required placeholder="আপনার Unique ID"></div>
       <div><label>Gmail</label><input name="gmail" type="email" required autocomplete="email"></div>
       <div><label>WhatsApp নম্বর</label><input name="whatsapp" required autocomplete="tel"></div>
       <div><label>Team</label><select name="team">${teamOptions('Team 6')}</select></div>
@@ -366,7 +366,7 @@ function adminHome(){
       <div class="grid">
         ${statCard(pending.length,'Approval বাকি')}
         ${statCard(adminData.accounts.filter(a=>a.status==='approved').length,'Approved শিক্ষার্থী')}
-        ${statCard(adminData.roster.length,'Team 6 তালিকা (601–662)')}
+        ${statCard(adminData.roster.length,'Team 6 তালিকা')}
         ${statCard('$'+(adminData.microstock||[]).reduce((a,x)=>a+Number(x.earning_usd||0),0).toFixed(2),'সবার মোট Microstock Earning')}
       </div>
       <section class="card">${sectionHead('Team অনুযায়ী হিসাব','Teams')}
