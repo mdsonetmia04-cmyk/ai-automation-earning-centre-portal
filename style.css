@@ -488,3 +488,16 @@ h1,h2,h3,h4,.hero-official h2,.hero h2,.section-head h2,.section-head h3,
 .notice .notice-title,.stat,.progress-pct,.ring-center b{
   font-family:var(--font-title);letter-spacing:.01em}
 .hero-motto{font-family:var(--font-title)}
+
+/* Marcellus — full website English text (Sonet final, overrides Playfair);
+   Bangla glyphs fall back to SolaimanLipi automatically. */
+@font-face{
+  font-family:'Marcellus';
+  src:url('fonts/Marcellus.ttf') format('truetype');
+  font-weight:400;font-style:normal;font-display:swap;
+}
+:root{
+  --font:'Marcellus','SolaimanLipi','Hind Siliguri','Noto Sans Bengali',serif;
+  --font-title:'Marcellus','SolaimanLipi','Hind Siliguri','Noto Sans Bengali',serif;
+}
+body,button,.btn,input,select,textarea,label,summary,th,td{font-family:var(--font)}
