@@ -100,15 +100,20 @@ async function landing(){
   nav();await loadTeams();let ann=[];
   try{ann=await rpc('public_announcements')}catch(e){}
   $('#app').innerHTML=`
-  <section class="card hero">
-    <span class="kicker">Official Student Portal</span>
-    <h2>শিক্ষার্থীদের সব তথ্য, এক ঠিকানায়</h2>
-    <p>AI Automation &amp; Earning Centre-এর শিক্ষার্থীদের জন্য — নোটিশ, Attendance, Homework, Classwork ও Microstock অগ্রগতি এক জায়গায়। প্রত্যেক শিক্ষার্থী শুধু নিজের তথ্যই দেখতে পাবেন, আর সবকিছু count হবে।</p>
-    <div class="hero-actions">
-      <button class="gold" onclick="registerView()">নিজের account বানান</button>
-      <button class="secondary" onclick="loginView()">Login করুন</button>
+  <section class="card hero hero-official">
+    <div class="hero-main">
+      <span class="kicker">Official Student Portal</span>
+      <h2>AI Automation &amp; Earning Centre</h2>
+      <div class="hero-motto">Learn <span>•</span> Create <span>•</span> Earn</div>
+      <p>শিক্ষার্থীদের সব তথ্য, এক ঠিকানায় — নোটিশ, Attendance, Homework, Classwork ও Microstock অগ্রগতি। প্রত্যেক শিক্ষার্থী শুধু নিজের তথ্যই দেখতে পাবেন, আর সবকিছু count হবে।</p>
+      <div class="hero-actions">
+        <button class="gold" onclick="registerView()">নিজের account বানান</button>
+        <button class="secondary" onclick="loginView()">Login করুন</button>
+      </div>
+      <div class="hero-chips"><span>নোটিশ</span><span>Attendance</span><span>Homework</span><span>Microstock Progress</span></div>
     </div>
-    <div class="grid" style="margin-top:22px;position:relative;z-index:1">
+    <div class="hero-logo"><img src="logo.png" alt="AI Automation &amp; Earning Centre logo"></div>
+    <div class="grid hero-stats">
       ${statCard('62','Team 6 শিক্ষার্থী (ID 601–662)')}
       ${statCard('6','Team অনুযায়ী আলাদা হিসাব')}
       ${statCard('নিরাপদ','শুধু নিজের তথ্য নিজে দেখবেন')}
