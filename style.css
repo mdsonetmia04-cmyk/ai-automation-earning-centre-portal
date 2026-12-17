@@ -201,3 +201,16 @@ tbody tr:hover{background:var(--green-50)}
 @media(prefers-reduced-motion:reduce){
   *{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* ---------- Official premium hero ---------- */
+.hero-official{display:grid;grid-template-columns:1fr 240px;gap:28px;align-items:center;padding:44px;
+ background:linear-gradient(135deg,#141310,#2b2720 62%,#3d362b);border-bottom:4px solid var(--gold)}
+.hero-official h2{font-size:2.6rem;margin:.15em 0 .1em;letter-spacing:.01em}
+.hero-motto{color:var(--gold-soft);font-size:1.25rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;margin:6px 0 14px}
+.hero-motto span{color:#fff}
+.hero-logo{background:#f4eee0;border:2px solid var(--gold);border-radius:22px;padding:18px;box-shadow:0 14px 36px rgba(0,0,0,.35)}
+.hero-logo img{width:100%;display:block;border-radius:14px}
+.hero-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;position:relative;z-index:1}
+.hero-chips span{border:1px solid rgba(227,200,120,.55);color:#efe4cb;padding:4px 13px;border-radius:999px;font-size:.92rem}
+.hero-stats{grid-column:1/-1;position:relative;z-index:1}
+@media(max-width:700px){.hero-official{grid-template-columns:1fr;padding:28px 20px}.hero-logo{max-width:190px}.hero-official h2{font-size:1.9rem}}
