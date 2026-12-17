@@ -108,3 +108,54 @@ begin
  return json_build_object('ok',true);
 end $$;
 grant execute on function seed_once(jsonb,jsonb,jsonb) to anon, authenticated;
+-- Migration 2: admin edit / suspend / reactivate / terminate
+do $$ declare c text; begin
+ select conname into c from pg_constraint where conrelid='accounts'::regclass and contype='c' and pg_get_constraintdef(oid) like '%status%';
+ if c is not null then execute 'alter table accounts drop constraint '||quote_ident(c); end if;
+end $$;
+alter table accounts add constraint accounts_status_check check(status in('pending','approved','rejected','suspended','terminated'));
+
+create or replace function student_bundle(p_id text,p_gmail text,p_hash text) returns json language plpgsql security definer set search_path=public as $$
+declare a accounts%rowtype;
+begin
+ select * into a from accounts where unique_id=p_id and lower(gmail)=lower(p_gmail) and password_hash=p_hash;
+ if a.unique_id is null then return json_build_object('ok',false,'msg','ID, Gmail বা password মেলেনি।'); end if;
+ if a.status<>'approved' then return json_build_object('ok',false,'msg',case a.status
+   when 'pending' then 'আপনার account Admin-এর approval-এর অপেক্ষায় আছে।'
+   when 'suspended' then 'আপনার account সাময়িকভাবে বন্ধ (suspended) আছে। Admin-এর সাথে যোগাযোগ করুন।'
+   when 'terminated' then 'আপনার account স্থায়ীভাবে বন্ধ (terminated) করা হয়েছে।'
+   else 'আপনার account approve হয়নি।' end); end if;
+ return json_build_object('ok',true,
+  'me',json_build_object('id',a.unique_id,'name',a.name,'team',a.team),
+  'announcements',(select coalesce(json_agg(row_to_json(x) order by x.created_at desc),'[]'::json) from announcements x where x.team='সবাই' or x.team=a.team),
+  'assignments',(select coalesce(json_agg(json_build_object('id',s.id,'team',s.team,'type',s.type,'title',s.title,'deadline',s.deadline,'note',s.note,'my', (select row_to_json(m) from (select student_status as status,reason,proof from submissions where assignment_id=s.id and unique_id=a.unique_id) m)) order by s.id),'[]'::json) from assignments s where s.team=a.team),
+  'attendance',(select coalesce(json_agg(json_build_object('date',class_date,'present',present) order by class_date desc),'[]'::json) from attendance where unique_id=a.unique_id),
+  'history',(select coalesce(json_agg(json_build_object('assignment_id',assignment_id,'status',student_status) ),'[]'::json) from submissions where unique_id=a.unique_id));
+end $$;
+
+create or replace function admin_action(p_hash text,p_action text,p_payload jsonb) returns json language plpgsql security definer set search_path=public as $$
+declare pid text;
+begin
+ if not admin_check(p_hash) then return json_build_object('ok',false,'msg','ভুল password।'); end if;
+ if p_action='decide' then update accounts set status=p_payload->>'status' where unique_id=p_payload->>'id';
+ elsif p_action='edit' then
+   update accounts set name=coalesce(nullif(p_payload->>'name',''),name),
+     gmail=lower(coalesce(nullif(p_payload->>'gmail',''),gmail)),
+     whatsapp=p_payload->>'whatsapp', team=p_payload->>'team', details=p_payload->>'details'
+   where unique_id=p_payload->>'id';
+   update roster set name=coalesce(nullif(p_payload->>'name',''),name),
+     gmail=lower(coalesce(nullif(p_payload->>'gmail',''),gmail)), team=p_payload->>'team'
+   where unique_id=p_payload->>'id';
+ elsif p_action='suspend' then update accounts set status='suspended' where unique_id=p_payload->>'id' and status='approved';
+ elsif p_action='reactivate' then update accounts set status='approved' where unique_id=p_payload->>'id' and status='suspended';
+ elsif p_action='terminate' then update accounts set status='terminated' where unique_id=p_payload->>'id';
+ elsif p_action='announce' then insert into announcements(team,title,body) values(p_payload->>'team',p_payload->>'title',p_payload->>'body');
+ elsif p_action='assignment' then insert into assignments(team,type,title,deadline) values(p_payload->>'team',p_payload->>'type',p_payload->>'title',nullif(p_payload->>'deadline','')::date);
+ elsif p_action='attendance' then
+   for pid in select jsonb_array_elements_text(p_payload->'ids') loop
+     insert into attendance values((p_payload->>'date')::date,p_payload->>'team',pid, (p_payload->'present') ? pid)
+     on conflict(class_date,unique_id) do update set present=excluded.present,team=excluded.team;
+   end loop;
+ else return json_build_object('ok',false,'msg','unknown action'); end if;
+ return json_build_object('ok',true);
+end $$;
