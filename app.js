@@ -9,12 +9,13 @@ async function rpc(fn,args={}){
   if(!r.ok) throw new Error(d.message||d.msg||('Server error '+r.status));
   return d;
 }
-const TEAMS=['Team 1','Team 2','Team 3','Team 4','Team 5','Team 6'];
+let TEAMS=['Team 1','Team 2','Team 3','Team 4','Team 5','Team 6'];
 $('#mode').textContent='সব device-এ একই data — Supabase backend। প্রত্যেক শিক্ষার্থী শুধু নিজের তথ্য দেখতে পাবেন।';
 function nav(){$('#nav').innerHTML=session?`<button class="secondary" onclick="home()">Dashboard</button><button onclick="logout()">Logout (${esc(session.name)})</button>`:`<button class="secondary" onclick="loginView()">Login</button><button onclick="registerView()">Register</button><button class="secondary" onclick="adminView()">Admin</button>`}
 function logout(){session=null;bundle=null;adminData=null;sessionStorage.removeItem('aace_session');nav();landing()}
 function annHtml(list){return `<section class="card notice"><h3>📢 নোটিশ / Announcement</h3>${list&&list.length?list.map(a=>`<article><b>${esc(a.title)}</b> <span class="badge">${esc(a.team)}</span> <small>${esc(String(a.created_at||a.date||'').slice(0,10))}</small><p>${esc(a.body)}</p></article>`).join('<hr>'):'<p>কোনো নোটিশ নেই।</p>'}</section>`}
-async function landing(){nav();let ann=[];
+async function loadTeams(){try{const t=await rpc('public_teams');if(Array.isArray(t)&&t.length)TEAMS=t}catch(e){}}
+async function landing(){nav();await loadTeams();let ann=[];
   try{ann=await rpc('public_announcements')}catch(e){}
   $('#app').innerHTML=`<section class="card"><h2>শিক্ষার্থী Portal</h2>
   <p>AI Automation &amp; Earning Centre-এর শিক্ষার্থীদের জন্য — নোটিশ, Attendance, Homework ও Classwork এক জায়গায়। সবকিছু count হবে।</p>
@@ -23,7 +24,7 @@ async function landing(){nav();let ann=[];
   <div class="card"><div class="stat">🔒</div>শুধু নিজের তথ্য নিজে দেখবেন</div></div>
   <p><button onclick="registerView()">নিজের account বানান</button> <button class="secondary" onclick="loginView()">Login করুন</button></p>
   <div class="warn">Register-এর পর Admin approve করলেই login চালু হবে। Login: Unique ID + Gmail + নিজের বসানো password।</div></section>${annHtml(ann)}`}
-function registerView(){nav();$('#app').innerHTML=`<section class="card"><h2>Register করুন</h2><form id="f">
+async function registerView(){nav();await loadTeams();$('#app').innerHTML=`<section class="card"><h2>Register করুন</h2><form id="f">
 <label>নাম</label><input name="name" required><label>Unique ID</label><input name="id" required placeholder="যেমন 601">
 <label>Gmail</label><input name="gmail" type="email" required><label>WhatsApp নম্বর</label><input name="whatsapp" required>
 <label>Team</label><select name="team">${TEAMS.map(t=>`<option ${t==='Team 6'?'selected':''}>${t}</option>`).join('')}</select>
@@ -88,6 +89,7 @@ $('#f').onsubmit=async e=>{e.preventDefault();const h=await hash(new FormData(e.
 try{const r=await rpc('admin_bundle',{p_hash:h});if(!r.ok){$('#msg').textContent=r.msg;return}
 adminData=r;session={role:'admin',name:'Admin',hash:h};sessionStorage.setItem('aace_session',JSON.stringify(session));adminHome()}catch(err){$('#msg').textContent=err.message}}}
 async function refreshAdmin(){adminData=await rpc('admin_bundle',{p_hash:session.hash});adminHome()}
+async function addStudent(e){e.preventDefault();const d=Object.fromEntries(new FormData(e.target));d.hash=d.password?await hash(d.password):'';delete d.password;await adminAction('add_student',d)}
 async function adminMicro(e){e.preventDefault();await adminAction('microstock_edit',Object.fromEntries(new FormData(e.target)))}
 async function editStudent(e,id){e.preventDefault();const d=Object.fromEntries(new FormData(e.target));await adminAction('edit',{id,...d})}
 async function adminAction(action,payload){const r=await rpc('admin_action',{p_hash:session.hash,p_action:action,p_payload:payload});
@@ -96,11 +98,23 @@ function countsFor(id,team){let hw={y:0,n:0,t:0},cw={y:0,n:0,t:0};
 (adminData.assignments||[]).filter(a=>a.team===team).forEach(a=>{const c=a.type==='HW'?hw:cw;c.t++;const s=(a.submissions||[]).find(x=>String(x.id)===String(id));if(s?.status==='Yes')c.y++;if(s?.status==='No')c.n++});
 const att=(adminData.attendance||[]).filter(x=>String(x.id)===String(id));const present=att.filter(x=>x.present).length;
 return{hw,cw,present,total:att.length,pct:att.length?Math.round(present/att.length*100):0}}
-function adminHome(){nav();const pending=adminData.accounts.filter(a=>a.status==='pending');
+function adminHome(){nav();if(adminData.teams&&adminData.teams.length)TEAMS=adminData.teams;const pending=adminData.accounts.filter(a=>a.status==='pending');
 $('#app').innerHTML=`<section class="card"><h2>Admin Dashboard</h2><div class="grid">
 <div class="card"><div class="stat">${pending.length}</div>Approval বাকি</div>
 <div class="card"><div class="stat">${adminData.accounts.filter(a=>a.status==='approved').length}</div>Approved শিক্ষার্থী</div>
 <div class="card"><div class="stat">${adminData.roster.length}</div>Team 6 তালিকা (601–662)</div></div></section>
+<section class="card"><h3>🏫 Team অনুযায়ী</h3><div class="grid">
+${TEAMS.map(t=>{const r=adminData.roster.filter(x=>x.team===t);const a=adminData.accounts.filter(x=>x.team===t);const ms=(adminData.microstock||[]).filter(x=>a.some(y=>String(y.id)===String(x.unique_id))||r.some(y=>String(y.id)===String(x.unique_id)));
+return `<div class="card"><div class="stat">${r.length}</div><b>${esc(t)}</b><br>তালিকায় ${r.length} জন • Account ${a.length} • Approved ${a.filter(x=>x.status==='approved').length}<br>Microstock earning $${ms.reduce((s,x)=>s+Number(x.earning_usd||0),0).toFixed(2)}</div>`}).join('')}</div>
+<form onsubmit="adminAction('add_team',{team:new FormData(event.target).get('team')});event.preventDefault()"><label>নতুন Team যোগ করুন</label><input name="team" required placeholder="Team 7"><button>Team যোগ করুন</button></form></section>
+<section class="card"><h3>➕ নতুন শিক্ষার্থী যোগ করুন (Admin)</h3>
+<form onsubmit="addStudent(event)"><label>Unique ID</label><input name="id" required placeholder="663">
+<label>নাম</label><input name="name" required><label>Gmail</label><input name="gmail" type="email" required>
+<label>WhatsApp</label><input name="whatsapp"><label>Team</label><select name="team">${TEAMS.map(t=>`<option ${t==='Team 6'?'selected':''}>${t}</option>`).join('')}</select>
+<label>বিস্তারিত</label><textarea name="details"></textarea>
+<label>Password (দিলে account-সহ তৈরি হবে, না দিলে শুধু তালিকায় যোগ হবে)</label><input name="password" type="password">
+<label>Account অবস্থা</label><select name="status"><option value="approved">Approved (সরাসরি login পারবে)</option><option value="pending">Pending</option></select>
+<button>শিক্ষার্থী যোগ করুন</button></form></section>
 <section class="card"><h3>⏳ Pending Registration</h3>
 ${pending.length?`<table><tr><th>ID</th><th>নাম</th><th>Gmail</th><th>WhatsApp</th><th>Team</th><th>তালিকা মিল</th><th>কাজ</th></tr>
 ${pending.map(a=>`<tr><td>${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.gmail)}</td><td>${esc(a.whatsapp)}</td><td>${esc(a.team)}</td><td>${a.rosterMatch?'✓':'⚠'}</td>
