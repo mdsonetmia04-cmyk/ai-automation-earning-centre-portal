@@ -75,7 +75,7 @@ function progressRing(pct,label){
   return `<div class="ring" role="img" aria-label="${esc(label)} ${pct}%">
     <svg width="132" height="132" viewBox="0 0 132 132">
       <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#075233"/><stop offset=".6" stop-color="#12995a"/><stop offset="1" stop-color="#c9a227"/>
+        <stop offset="0" stop-color="#2b2720"/><stop offset=".6" stop-color="#b8912a"/><stop offset="1" stop-color="#e3c878"/>
       </linearGradient></defs>
       <circle class="ring-bg" cx="66" cy="66" r="54"></circle>
       <circle class="ring-fg" cx="66" cy="66" r="54" style="--off:${off}"></circle>
