@@ -448,6 +448,12 @@ function adminDecide(btn){adminAction('decide',{id:btn.dataset.id,status:btn.dat
 function adminStatusAction(btn){
   const msgs={suspend:'সাময়িক access বন্ধ করবেন?',reactivate:'আবার চালু করবেন?',
     terminate:'স্থায়ীভাবে terminate করবেন? Login আর হবে না।'};
+  if(btn.dataset.action==='delete_student'){
+    if(confirm('সতর্কতা: এই শিক্ষার্থীর account পুরোপুরি DELETE হয়ে যাবে — account, homework জমা, attendance ও microstock তথ্য সব মুছে যাবে। Roster তালিকায় নাম থাকবে, তাই পরে আবার register করা যাবে। সত্যিই delete করবেন?')
+       &&confirm('শেষবার নিশ্চিত করুন: ID '+btn.dataset.id+' delete করবেন? এটা ফেরানো যাবে না।'))
+      adminAction('delete_student',{id:btn.dataset.id});
+    return;
+  }
   if(btn.dataset.action==='reactivate'||confirm(msgs[btn.dataset.action]))
     adminAction(btn.dataset.action,{id:btn.dataset.id});
 }
@@ -564,7 +570,8 @@ function adminHome(){
           ${pending.map(a=>`<tr><td>${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.gmail)}</td><td>${esc(a.whatsapp)}</td><td>${esc(a.team)}</td>
             <td>${a.rosterMatch?'<span class="badge">মিলেছে</span>':'<span class="badge gold">যাচাই করুন</span>'}</td>
             <td><button class="small" data-id="${esc(a.id)}" data-status="approved" onclick="adminDecide(this)">Approve</button>
-                <button class="small danger" data-id="${esc(a.id)}" data-status="rejected" onclick="adminDecide(this)">Reject</button></td></tr>`).join('')}
+                <button class="small danger" data-id="${esc(a.id)}" data-status="rejected" onclick="adminDecide(this)">Reject</button>
+                <button class="small danger" data-id="${esc(a.id)}" data-action="delete_student" onclick="adminStatusAction(this)">Delete</button></td></tr>`).join('')}
           </tbody></table></div>`:'<p>কোনো pending registration নেই।</p>'}
       </section>
       <section class="card">${sectionHead('সব শিক্ষার্থীর Account','শুধু Admin')}
@@ -580,6 +587,7 @@ function adminHome(){
               ${a.status==='approved'?`<button class="small danger" data-id="${esc(a.id)}" data-action="suspend" onclick="adminStatusAction(this)">সাময়িক বন্ধ (Suspend)</button>`:''}
               ${a.status==='suspended'?`<button class="small" data-id="${esc(a.id)}" data-action="reactivate" onclick="adminStatusAction(this)">আবার চালু করুন</button>`:''}
               ${a.status!=='terminated'?`<button class="small danger" data-id="${esc(a.id)}" data-action="terminate" onclick="adminStatusAction(this)">Terminate</button>`:''}
+              <button class="small danger" data-id="${esc(a.id)}" data-action="delete_student" onclick="adminStatusAction(this)">Delete</button>
             </span>
           </div>
           <p><small>${esc(a.gmail)} • ${esc(a.whatsapp)}</small></p>
