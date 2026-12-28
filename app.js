@@ -25,6 +25,8 @@ async function pbkdf2Hash(password,salt){
 const studentSalt=(id,gmail)=>'aace-student:'+String(id||'').trim().toLowerCase()+':'+String(gmail||'').trim().toLowerCase();
 const hashStudent=(pw,id,gmail)=>pbkdf2Hash(pw,studentSalt(id,gmail));
 const hashAdmin=pw=>pbkdf2Hash(pw,'aace-admin:ai-automation-earning-centre');
+/* Admin login: নির্দিষ্ট Admin Gmail + password (password backend-এ hash যাচাই হয়) */
+const ADMIN_GMAIL='md.sonet.mia01@gmail.com';
 const isAuthFail=msg=>/মেলেনি|ভুল password/.test(String(msg||''));
 /* শুধু http/https link-ই href হবে (javascript: ইত্যাদি বাদ) */
 function safeUrl(u){
@@ -37,9 +39,14 @@ function dhakaToday(){
   return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 }
 async function rpc(fn,args={},userToken){
-  const r=await fetch(window.SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',
-    headers:{'apikey':window.SUPABASE_ANON_KEY,'Authorization':'Bearer '+(userToken||window.SUPABASE_ANON_KEY),'Content-Type':'application/json'},
-    body:JSON.stringify(args)});
+  let r;
+  try{
+    r=await fetch(window.SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',
+      headers:{'apikey':window.SUPABASE_ANON_KEY,'Authorization':'Bearer '+(userToken||window.SUPABASE_ANON_KEY),'Content-Type':'application/json'},
+      body:JSON.stringify(args),signal:AbortSignal.timeout(20000)});
+  }catch(e){
+    throw new Error('Server সাড়া দিচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।');
+  }
   const t=await r.text(); let d; try{d=JSON.parse(t)}catch{d={ok:false,msg:t}}
   if(!r.ok) throw new Error(d.message||d.msg||('Server error '+r.status));
   return d;
@@ -286,12 +293,15 @@ function adminView(){
   nav();
   $('#app').innerHTML=`<div class="auth-wrap"><section class="card">
     ${sectionHead('Admin Login','Administration')}
-    <div class="warn">Admin password আগে থেকে সেট করা থাকতে হবে। কারো সাথে share করবেন না।</div>
-    <form id="f"><label>Admin password</label><input name="password" type="password" required autocomplete="current-password">
+    <div class="warn">শুধু Admin-এর জন্য। Gmail ও password কারো সাথে share করবেন না।</div>
+    <form id="f"><label>Admin Gmail</label><input name="gmail" type="email" required autocomplete="username" placeholder="Admin Gmail">
+    <label>Admin password</label><input name="password" type="password" required autocomplete="current-password">
     <button>Admin-এ ঢুকুন</button></form><p class="err" id="msg"></p>
   </section></div>`;
   $('#f').onsubmit=async e=>{
-    e.preventDefault();const pw=new FormData(e.target).get('password');
+    e.preventDefault();const fd=new FormData(e.target);
+    const gmail=String(fd.get('gmail')||'').trim().toLowerCase(),pw=fd.get('password');
+    if(gmail!==ADMIN_GMAIL){$('#msg').textContent='Admin Gmail মেলেনি।';return}
     try{
       let h=await hashAdmin(pw);
       let r=await rpc('admin_bundle',{p_hash:h});
@@ -307,7 +317,7 @@ function adminView(){
         }else r=r2;
       }
       if(!r.ok){$('#msg').textContent=r.msg;return}
-      adminData=r;session={role:'admin',name:'Admin',hash:h};
+      adminData=r;session={role:'admin',name:'Admin',gmail:gmail,hash:h};
       sessionStorage.setItem('aace_session',JSON.stringify(session));adminTab='overview';adminHome();
     }catch(err){$('#msg').textContent=err.message}
   };
