@@ -283,7 +283,6 @@ function adminView(){
   nav();
   $('#app').innerHTML=`<div class="auth-wrap"><section class="card">
     ${sectionHead('Admin Login','Administration')}
-    <div class="warn">শুধু Admin-এর জন্য। Gmail ও password কারো সাথে share করবেন না।</div>
     <form id="f"><label>Admin Gmail</label><input name="gmail" type="email" required autocomplete="username" placeholder="Admin Gmail">
     <label>Admin password</label><input name="password" type="password" required autocomplete="current-password">
     <button>Admin-এ ঢুকুন</button></form><p class="err" id="msg"></p>
