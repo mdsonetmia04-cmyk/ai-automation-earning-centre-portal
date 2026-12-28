@@ -210,7 +210,6 @@ async function landing(){
     <p>সম্পূর্ণ <b>online-only</b> প্রশিক্ষণ — ক্লাস ১ থেকে ২০। PC/Laptop ও Wi-Fi অবশ্যই লাগবে, mobile দিয়ে হবে না।</p>
     <div class="grid">
       ${statCard('Free','শিক্ষার্থী ও বেকারদের জন্য')}
-      ${statCard('৳1,000','চাকরিজীবী / ব্যবসায়ী / গৃহিণীদের registration (অগ্রিম)')}
       ${statCard('$30','প্রথম income থেকে honorarium (সবার জন্য)')}
     </div>
     <p>ভর্তি ও তথ্যের জন্য: <a href="mailto:aiautomationcentre@gmail.com">aiautomationcentre@gmail.com</a> • WhatsApp: 01797953059</p>
