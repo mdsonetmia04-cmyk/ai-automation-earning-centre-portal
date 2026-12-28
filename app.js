@@ -206,16 +206,7 @@ async function landing(){
       <div class="fly-motto"><span class="fly-rule"></span><span>Learn <i>•</i> Create <i>•</i> Earn</span><span class="fly-rule"></span></div>
     </div>
   </section>
-  <section class="card">${sectionHead('Course ও Admission','AI Automation & Earning Centre')}
-    <p>সম্পূর্ণ <b>online-only</b> প্রশিক্ষণ — ক্লাস ১ থেকে ২০। PC/Laptop ও Wi-Fi অবশ্যই লাগবে, mobile দিয়ে হবে না।</p>
-    <div class="grid">
-      ${statCard('Free','শিক্ষার্থী ও বেকারদের জন্য')}
-      ${statCard('$30','প্রথম income থেকে honorarium (সবার জন্য)')}
-    </div>
-    <p>ভর্তি ও তথ্যের জন্য: <a href="mailto:aiautomationcentre@gmail.com">aiautomationcentre@gmail.com</a> • WhatsApp: 01797953059</p>
-    <p><button onclick="registerView()">Register করুন</button> <button class="secondary" onclick="loginView()">Student Login</button></p>
-    ${googleBtnHtml()}
-  </section>`;
+`;
 }
 async function registerView(){
   nav();await loadTeams();
