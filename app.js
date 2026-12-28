@@ -52,9 +52,10 @@ async function rpc(fn,args={},userToken){
   return d;
 }
 function nav(){
-  $('#nav').innerHTML=session
+  $('#nav').innerHTML=(session
     ? `<button class="secondary" onclick="home()">Dashboard</button><button onclick="logout()">Logout (${esc(session.name)})</button>`
-    : `<button class="secondary" onclick="loginView()">Login</button><button class="gold" onclick="registerView()">Register</button><button class="secondary" onclick="adminView()">Admin</button>`;
+    : `<button class="secondary" onclick="loginView()">Login</button><button class="gold" onclick="registerView()">Register</button><button class="secondary" onclick="adminView()">Admin</button>`)
+    +`<a class="secondary about-link" href="about/">প্রতিষ্ঠান সম্পর্কে</a>`;
 }
 function logout(){session=null;bundle=null;adminData=null;studentTab='overview';adminTab='overview';sessionStorage.removeItem('aace_session');nav();landing()}
 async function loadTeams(){try{const t=await rpc('public_teams');if(Array.isArray(t)&&t.length)TEAMS=t}catch(e){}}

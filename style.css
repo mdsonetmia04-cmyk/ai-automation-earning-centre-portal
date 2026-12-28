@@ -622,3 +622,12 @@ body.glass .site-footer .style-switch .track{background:linear-gradient(90deg,#1
 .google-btn{background:#fff;color:#141310;border:1.5px solid #141310;display:inline-flex;align-items:center;gap:10px}
 .google-btn:hover{background:#141310;color:#fff}
 .google-btn .g-mark{font-family:Arial,sans-serif;font-weight:900;font-size:1.15rem;line-height:1}
+.site-header #nav a.about-link,body.glass .site-header #nav a.about-link{
+  background:transparent;color:#26231d;border:1.5px solid #a9871d;border-radius:999px;
+  padding:9px 30px;font-family:'SolaimanLipi','Marcellus',serif;font-weight:400;font-size:1.05rem;
+  box-shadow:none;letter-spacing:.02em;text-decoration:none;display:inline-flex;align-items:center;
+  line-height:1.2;cursor:pointer;transition:background .2s,color .2s}
+.site-header #nav a.about-link:hover,body.glass .site-header #nav a.about-link:hover{background:#141310;color:#fff}
+@media(max-width:700px){
+  .site-header #nav a.about-link,body.glass .site-header #nav a.about-link{padding:7px 20px;font-size:.98rem}
+}
