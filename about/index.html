@@ -8,6 +8,7 @@
 <link href="https://fonts.maateen.me/solaiman-lipi/font.css" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
   body {
     font-family: 'SolaimanLipi', 'Noto Sans Bengali', sans-serif;
     font-weight: 400;
@@ -15,120 +16,285 @@
     color: #3d3830;
     line-height: 1.75;
     font-size: 18px;
+    overflow-x: hidden;
   }
-  .wrap { max-width: 860px; margin: 0 auto; padding: 0 18px 48px; }
-  header {
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative;
     text-align: center;
-    padding: 52px 18px 36px;
+    padding: 84px 20px 120px;
+    background: linear-gradient(150deg, #40513a 0%, #5b8a4a 55%, #7ba05b 100%);
+    color: #fdf6e9;
+    overflow: hidden;
   }
+  .hero::before, .hero::after {
+    content: ""; position: absolute; border-radius: 50%;
+    background: rgba(253,246,233,.10);
+  }
+  .hero::before { width: 460px; height: 460px; top: -230px; right: -140px; }
+  .hero::after  { width: 340px; height: 340px; bottom: -190px; left: -110px; }
+  .hero .ring {
+    position: absolute; border-radius: 50%;
+    border: 2px solid rgba(253,246,233,.22);
+    width: 190px; height: 190px; top: 46px; left: 6%;
+  }
+  .hero .ring2 {
+    position: absolute; border-radius: 50%;
+    border: 2px dashed rgba(253,246,233,.28);
+    width: 120px; height: 120px; bottom: 90px; right: 7%;
+  }
+  .hero-inner { position: relative; z-index: 2; max-width: 900px; margin: 0 auto; }
   .badge {
     display: inline-block;
-    background: #e7efdd;
-    color: #4a6b3a;
-    border: 1px solid #c9dcb4;
+    background: rgba(253,246,233,.16);
+    color: #fdf6e9;
+    border: 1px solid rgba(253,246,233,.45);
     border-radius: 999px;
-    padding: 3px 18px;
-    font-size: 16px;
-    margin-bottom: 18px;
+    padding: 5px 22px;
+    font-size: 17px;
+    margin-bottom: 24px;
+    letter-spacing: .02em;
   }
   h1 {
     font-family: Georgia, 'Times New Roman', serif;
     font-weight: 400;
-    font-size: clamp(30px, 6vw, 46px);
-    color: #40513a;
-    line-height: 1.25;
+    font-size: clamp(36px, 7vw, 64px);
+    line-height: 1.18;
+    color: #ffffff;
+    text-shadow: 0 3px 22px rgba(0,0,0,.22);
   }
-  .tagline { font-size: clamp(19px, 3.5vw, 23px); color: #6b6252; margin-top: 10px; }
+  .tagline {
+    margin-top: 20px;
+    font-size: clamp(21px, 4vw, 29px);
+    color: #eef3df;
+  }
+  .tagline span {
+    display: inline-block;
+    background: rgba(253,246,233,.14);
+    border: 1px solid rgba(253,246,233,.35);
+    border-radius: 999px;
+    padding: 2px 20px 4px;
+    margin: 4px 3px;
+  }
+  .wave { display: block; width: 100%; margin-top: -78px; position: relative; z-index: 3; }
+  /* ---------- Layout ---------- */
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 18px 56px; }
+  /* ---------- Stats ---------- */
   .stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 14px;
-    margin: 8px 0 26px;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin: -34px 0 30px;
+    position: relative; z-index: 4;
   }
   .stat {
     background: #ffffff;
     border: 1px solid #eee2c8;
-    border-radius: 16px;
+    border-top: 5px solid #7ba05b;
+    border-radius: 20px;
     text-align: center;
-    padding: 20px 10px 14px;
+    padding: 26px 14px 20px;
+    box-shadow: 0 14px 34px rgba(90,110,60,.14);
+    transition: transform .25s ease, box-shadow .25s ease;
   }
-  .stat .num { font-size: 34px; color: #4a6b3a; line-height: 1.2; }
-  .stat .lbl { font-size: 16px; color: #6b6252; }
+  .stat:hover { transform: translateY(-6px); box-shadow: 0 22px 42px rgba(90,110,60,.20); }
+  .stat .icon {
+    width: 56px; height: 56px; margin: 0 auto 12px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #e7efdd, #d4e4bd);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stat .icon svg { width: 28px; height: 28px; stroke: #4a6b3a; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .stat .num { font-size: clamp(25px, 3.4vw, 32px); color: #40513a; line-height: 1.25; }
+  .stat .lbl { font-size: 16.5px; color: #6b6252; margin-top: 4px; }
+  /* ---------- Sections ---------- */
   section {
     background: #ffffff;
     border: 1px solid #eee2c8;
+    border-radius: 24px;
+    padding: 36px 38px;
+    margin-bottom: 22px;
+    box-shadow: 0 10px 30px rgba(90,110,60,.08);
+  }
+  .sec-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .sec-head .dot {
+    flex: 0 0 auto; width: 48px; height: 48px; border-radius: 15px;
+    background: linear-gradient(145deg, #5b8a4a, #7ba05b);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 18px rgba(91,138,74,.35);
+  }
+  .sec-head .dot svg { width: 25px; height: 25px; stroke: #fdf6e9; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  h2 { font-weight: 400; font-size: clamp(25px, 3.6vw, 31px); color: #40513a; line-height: 1.3; }
+  .sec-head .line { flex: 1; height: 2px; background: linear-gradient(90deg, #c9dcb4, transparent); border-radius: 2px; }
+  p { margin-bottom: 13px; }
+  p:last-child { margin-bottom: 0; }
+  .highlight {
+    background: linear-gradient(120deg, #f4f8ea, #fdf6e9);
+    border-left: 5px solid #7ba05b;
+    border-radius: 0 16px 16px 0;
+    padding: 16px 20px;
+  }
+  /* ---------- Course cards ---------- */
+  .courses { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 14px; }
+  .course {
+    background: linear-gradient(150deg, #fdfaf2, #f2f6e6);
+    border: 1px solid #e3eccf;
     border-radius: 18px;
-    padding: 28px 30px;
-    margin-bottom: 20px;
+    padding: 20px 20px 16px;
+    display: flex; gap: 13px; align-items: flex-start;
+    transition: transform .25s ease, border-color .25s ease;
   }
-  h2 { font-weight: 400; font-size: 27px; color: #40513a; margin-bottom: 12px; }
-  p { margin-bottom: 12px; }
-  ul { list-style: none; }
-  ul li { padding: 7px 0 7px 30px; position: relative; border-bottom: 1px dashed #f0e5cc; }
-  ul li:last-child { border-bottom: none; }
-  ul li::before { content: "✓"; position: absolute; left: 4px; color: #7ba05b; }
-  .fee { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-  .fee .card { background: #fdf6e9; border: 1px solid #eee2c8; border-radius: 14px; padding: 18px; }
-  .fee .card .who { color: #40513a; font-size: 20px; }
-  .fee .card .amt { color: #4a6b3a; font-size: 24px; }
-  .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+  .course:hover { transform: translateY(-4px); border-color: #b9d19a; }
+  .course .tick {
+    flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
+    background: #5b8a4a; color: #fdf6e9;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .course .name { font-size: 19px; color: #40513a; line-height: 1.5; padding-top: 3px; }
+  /* ---------- Method list ---------- */
+  ul.method { list-style: none; }
+  ul.method li {
+    position: relative;
+    padding: 13px 16px 13px 52px;
+    border-bottom: 1px dashed #e8dcbc;
+    border-radius: 12px;
+  }
+  ul.method li:last-child { border-bottom: none; }
+  ul.method li:hover { background: #faf6ea; }
+  ul.method li::before {
+    content: "✓"; position: absolute; left: 12px; top: 13px;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #e7efdd; color: #4a6b3a;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  /* ---------- Fee ---------- */
+  .fee { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+  .fee .card {
+    border-radius: 20px; padding: 28px 24px; text-align: center;
+    border: 1px solid #e3eccf;
+    background: linear-gradient(160deg, #fdfaf2, #f2f6e6);
+  }
+  .fee .card.star {
+    background: linear-gradient(150deg, #40513a, #5b8a4a);
+    border-color: #40513a; color: #fdf6e9;
+    box-shadow: 0 16px 36px rgba(64,81,58,.30);
+  }
+  .fee .who { font-size: 19px; color: #6b6252; }
+  .fee .card.star .who { color: #dfe9cb; }
+  .fee .amt { font-size: clamp(27px, 4vw, 34px); color: #40513a; line-height: 1.35; margin: 8px 0 6px; }
+  .fee .card.star .amt { color: #ffffff; }
+  .fee .card p { font-size: 16.5px; color: #6b6252; }
+  .fee .card.star p { color: #eef3df; }
+  /* ---------- Trainer ---------- */
+  .trainer { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+  .trainer .avatar {
+    flex: 0 0 auto; width: 96px; height: 96px; border-radius: 50%;
+    background: linear-gradient(145deg, #5b8a4a, #40513a);
+    color: #fdf6e9; font-family: Georgia, serif; font-size: 40px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 14px 30px rgba(64,81,58,.32);
+    border: 4px solid #e7efdd;
+  }
+  .trainer .info { flex: 1; min-width: 260px; }
+  .trainer .name { font-size: 26px; color: #40513a; line-height: 1.35; }
+  /* ---------- Contact ---------- */
+  .contact {
+    background: linear-gradient(150deg, #40513a, #5b8a4a 60%, #7ba05b);
+    border: none; color: #fdf6e9; text-align: center;
+    padding: 44px 34px;
+  }
+  .contact h2 { color: #ffffff; }
+  .contact .sec-head { justify-content: center; }
+  .contact .sec-head .line { display: none; }
+  .contact .sec-head .dot { background: rgba(253,246,233,.18); box-shadow: none; }
+  .contact p { color: #eef3df; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 13px; justify-content: center; margin-top: 22px; }
   .btn {
-    display: inline-block;
-    text-decoration: none;
-    border-radius: 999px;
-    padding: 11px 28px;
-    font-size: 18px;
-    border: 1px solid #7ba05b;
+    display: inline-block; text-decoration: none; border-radius: 999px;
+    padding: 13px 30px; font-size: 18.5px;
+    transition: transform .2s ease, box-shadow .2s ease;
   }
-  .btn-wa { background: #5b8a4a; color: #ffffff; }
-  .btn-mail { background: #ffffff; color: #4a6b3a; }
-  .btn-portal { background: #e7efdd; color: #40513a; border-color: #c9dcb4; }
-  footer { text-align: center; color: #8a7f68; font-size: 16px; padding-top: 10px; }
+  .btn:hover { transform: translateY(-3px); }
+  .btn-wa { background: #fdf6e9; color: #40513a; box-shadow: 0 10px 24px rgba(0,0,0,.20); }
+  .btn-mail { background: transparent; color: #fdf6e9; border: 1.5px solid rgba(253,246,233,.65); }
+  .btn-portal { background: rgba(253,246,233,.16); color: #ffffff; border: 1.5px solid rgba(253,246,233,.35); }
+  footer { text-align: center; color: #8a7f68; font-size: 16.5px; padding-top: 14px; }
+  footer .fname { font-family: Georgia, serif; color: #40513a; font-size: 18px; }
   @media (max-width: 560px) {
-    section { padding: 22px 20px; }
+    section { padding: 26px 20px; }
     body { font-size: 17px; }
+    .hero { padding: 62px 16px 104px; }
+    .trainer { justify-content: center; text-align: center; }
+    .trainer .info { min-width: 100%; }
   }
 </style>
 </head>
 <body>
-<header>
-  <div class="badge">সম্পূর্ণ অনলাইন প্রশিক্ষণ প্রতিষ্ঠান</div>
-  <h1>AI Automation &amp; Earning Centre</h1>
-  <div class="tagline">শিখুন • তৈরি করুন • আয় করুন</div>
+
+<header class="hero">
+  <div class="ring"></div>
+  <div class="ring2"></div>
+  <div class="hero-inner">
+    <div class="badge">সম্পূর্ণ অনলাইন প্রশিক্ষণ প্রতিষ্ঠান</div>
+    <h1>AI Automation &amp; Earning Centre</h1>
+    <div class="tagline"><span>শিখুন</span><span>তৈরি করুন</span><span>আয় করুন</span></div>
+  </div>
 </header>
+<svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0,52 C240,96 480,8 720,40 C960,72 1200,96 1440,44 L1440,90 L0,90 Z" fill="#fdf6e9"/></svg>
 
 <div class="wrap">
 
   <div class="stats">
-    <div class="stat"><div class="num">দুই শতাধিক</div><div class="lbl">শিক্ষার্থী (Team 6 সহ)</div></div>
-    <div class="stat"><div class="num">টিম ১ থেকে ৫</div><div class="lbl">শতভাগ সফল, সাপোর্ট টিমে রয়েছে</div></div>
-    <div class="stat"><div class="num">টিম ৬</div><div class="lbl">চলমান (৬৩ জন শিক্ষার্থী)</div></div>
-    <div class="stat"><div class="num">বেশ কয়েকজন</div><div class="lbl">প্রশিক্ষণার্থীর আয় লাখ টাকার বেশি</div></div>
+    <div class="stat">
+      <div class="icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5S13.9 16 14.5 19"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.2.2 3.6 1.6 4 4"/></svg></div>
+      <div class="num">দুই শতাধিক</div><div class="lbl">শিক্ষার্থী (Team 6 সহ)</div>
+    </div>
+    <div class="stat">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/></svg></div>
+      <div class="num">টিম ১ থেকে ৫</div><div class="lbl">শতভাগ সফল, সাপোর্ট টিমে রয়েছে</div>
+    </div>
+    <div class="stat">
+      <div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div>
+      <div class="num">টিম ৬</div><div class="lbl">চলমান (৬৩ জন শিক্ষার্থী)</div>
+    </div>
+    <div class="stat">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M4 19.5h16"/><path d="M6 16l4-5 3.5 3L18 7"/><path d="M14.5 7H18v3.5"/></svg></div>
+      <div class="num">বেশ কয়েকজন</div><div class="lbl">প্রশিক্ষণার্থীর আয় লাখ টাকার বেশি</div>
+    </div>
   </div>
 
   <section>
-    <h2>প্রতিষ্ঠান পরিচিতি</h2>
+    <div class="sec-head">
+      <div class="dot"><svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11"/><path d="M9.5 20v-6h5v6"/></svg></div>
+      <h2>প্রতিষ্ঠান পরিচিতি</h2><div class="line"></div>
+    </div>
     <p>AI Automation &amp; Earning Centre একটি সম্পূর্ণ অনলাইন প্রশিক্ষণ প্রতিষ্ঠান। এখানে শিক্ষার্থীদের আধুনিক AI প্রযুক্তি ব্যবহার করে দক্ষতা অর্জন ও অনলাইনে আয়ের পথ শেখানো হয়।</p>
     <p>প্রতিষ্ঠানটি পরিচালনা করেন প্রধান প্রশিক্ষক <span lang="en">MD Sonet Mia (SONET)</span> — ২০২৫ সালের সেপ্টেম্বর থেকে তিনি এই দায়িত্বে আছেন। তাঁর সঙ্গে আরও ২ জন সহ-প্রশিক্ষক আছেন।</p>
-    <p>টিম ১ থেকে টিম ৫ পর্যন্ত শতভাগ সফলতা রয়েছে, তাঁরা এখন সাপোর্ট টিমে রয়েছেন। টিম ৬ বর্তমানে চলমান, এতে ৬৩ জন শিক্ষার্থী আছেন। সব মিলিয়ে দুই শতাধিক শিক্ষার্থী (Team 6 সহ) এখানে প্রশিক্ষণ নিয়েছেন বা নিচ্ছেন, এবং বেশ কয়েকজন প্রশিক্ষণার্থী এখন পর্যন্ত লাখ টাকার বেশি আয় করেছেন। গ্রামের নারী ও পুরুষ প্রশিক্ষণার্থীরাই এই প্রশিক্ষণের মূল উপকারভোগী।</p>
+    <p class="highlight">টিম ১ থেকে টিম ৫ পর্যন্ত শতভাগ সফলতা রয়েছে, তাঁরা এখন সাপোর্ট টিমে রয়েছেন। টিম ৬ বর্তমানে চলমান, এতে ৬৩ জন শিক্ষার্থী আছেন। সব মিলিয়ে দুই শতাধিক শিক্ষার্থী (Team 6 সহ) এখানে প্রশিক্ষণ নিয়েছেন বা নিচ্ছেন, এবং বেশ কয়েকজন প্রশিক্ষণার্থী এখন পর্যন্ত লাখ টাকার বেশি আয় করেছেন। গ্রামের নারী ও পুরুষ প্রশিক্ষণার্থীরাই এই প্রশিক্ষণের মূল উপকারভোগী।</p>
   </section>
 
   <section>
-    <h2>যা শেখানো হয়</h2>
-    <ul>
-      <li>AI টুলস ও দৈনন্দিন কাজে AI-এর ব্যবহার</li>
-      <li>AI অটোমেশন</li>
-      <li>ওয়েবসাইট ও অ্যাপ তৈরি</li>
-      <li>ডিজিটাল কনটেন্ট ও ক্রিয়েটিভ সার্ভিস</li>
-      <li>অনলাইনে আয়ের উপায়</li>
-      <li>ব্যবসার জন্য AI</li>
-      <li>ইংরেজি (বেসিক ও স্পোকেন)</li>
-    </ul>
+    <div class="sec-head">
+      <div class="dot"><svg viewBox="0 0 24 24"><path d="M5 4h13a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5z"/><path d="M5 4v16"/><path d="M9.5 9h6M9.5 13h6"/></svg></div>
+      <h2>যা শেখানো হয়</h2><div class="line"></div>
+    </div>
+    <div class="courses">
+      <div class="course"><div class="tick">✓</div><div class="name">AI টুলস ও দৈনন্দিন কাজে AI-এর ব্যবহার</div></div>
+      <div class="course"><div class="tick">✓</div><div class="name">AI অটোমেশন</div></div>
+      <div class="course"><div class="tick">✓</div><div class="name">ওয়েবসাইট ও অ্যাপ তৈরি</div></div>
+      <div class="course"><div class="tick">✓</div><div class="name">ডিজিটাল কনটেন্ট ও ক্রিয়েটিভ সার্ভিস</div></div>
+      <div class="course"><div class="tick">✓</div><div class="name">অনলাইনে আয়ের উপায়</div></div>
+      <div class="course"><div class="tick">✓</div><div class="name">ব্যবসার জন্য AI</div></div>
+      <div class="course"><div class="tick">✓</div><div class="name">ইংরেজি (বেসিক ও স্পোকেন)</div></div>
+    </div>
   </section>
 
   <section>
-    <h2>প্রশিক্ষণ পদ্ধতি</h2>
-    <ul>
+    <div class="sec-head">
+      <div class="dot"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><path d="M5 19h5M5 19v-5"/><circle cx="17.5" cy="6.5" r="2.6"/></svg></div>
+      <h2>প্রশিক্ষণ পদ্ধতি</h2><div class="line"></div>
+    </div>
+    <ul class="method">
       <li>ক্লাস ১ থেকে ২০ — ধাপে ধাপে সম্পূর্ণ প্রশিক্ষণ</li>
       <li>প্রধান প্রশিক্ষক MD Sonet Mia (SONET), ২০২৫ সালের সেপ্টেম্বর থেকে দায়িত্বে; সঙ্গে ২ জন সহ-প্রশিক্ষক</li>
       <li>টিম ১ থেকে টিম ৫-এর সফল শিক্ষার্থীরা এখন সাপোর্ট টিমে থেকে নতুনদের সাহায্য করেন</li>
@@ -139,9 +305,12 @@
   </section>
 
   <section>
-    <h2>ফি নীতি</h2>
+    <div class="sec-head">
+      <div class="dot"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.5v11M9 9.2c.5-1 1.6-1.5 3-1.5 1.7 0 3 .9 3 2.2 0 3-6 1.7-6 4.3 0 1.3 1.3 2.2 3 2.2 1.4 0 2.5-.5 3-1.5"/></svg></div>
+      <h2>ফি নীতি</h2><div class="line"></div>
+    </div>
     <div class="fee">
-      <div class="card">
+      <div class="card star">
         <div class="who">শিক্ষার্থী ও বেকার</div>
         <div class="amt">সম্পূর্ণ ফ্রি</div>
         <p>কোনো রেজিস্ট্রেশন ফি নেই।</p>
@@ -155,12 +324,24 @@
   </section>
 
   <section>
-    <h2>প্রধান প্রশিক্ষক</h2>
-    <p><span lang="en">MD Sonet Mia (SONET)</span> — শিক্ষাবিদ, AI প্রশিক্ষক ও ডিজিটাল ক্রিয়েটর। তিনি ২০২৫ সালের সেপ্টেম্বর থেকে AI Automation &amp; Earning Centre-এর প্রধান প্রশিক্ষক হিসেবে দায়িত্ব পালন করছেন।</p>
+    <div class="sec-head">
+      <div class="dot"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.6-5.6 7-5.6s6.2 1.8 7 5.6"/></svg></div>
+      <h2>প্রধান প্রশিক্ষক</h2><div class="line"></div>
+    </div>
+    <div class="trainer">
+      <div class="avatar">S</div>
+      <div class="info">
+        <div class="name"><span lang="en">MD Sonet Mia (SONET)</span></div>
+        <p>শিক্ষাবিদ, AI প্রশিক্ষক ও ডিজিটাল ক্রিয়েটর। তিনি ২০২৫ সালের সেপ্টেম্বর থেকে AI Automation &amp; Earning Centre-এর প্রধান প্রশিক্ষক হিসেবে দায়িত্ব পালন করছেন।</p>
+      </div>
+    </div>
   </section>
 
-  <section>
-    <h2>যোগাযোগ</h2>
+  <section class="contact">
+    <div class="sec-head">
+      <div class="dot"><svg viewBox="0 0 24 24"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M4.5 7l7.5 6 7.5-6"/></svg></div>
+      <h2>যোগাযোগ</h2>
+    </div>
     <p>ভর্তি বা যেকোনো তথ্যের জন্য WhatsApp অথবা ই-মেইলে যোগাযোগ করুন।</p>
     <div class="buttons">
       <a class="btn btn-wa" href="https://wa.me/8801797953059" target="_blank" rel="noopener">WhatsApp: +8801797953059</a>
@@ -170,7 +351,8 @@
   </section>
 
   <footer>
-    প্রস্তুতকারক: মো. সনেট মিয়া (SONET) • সহযোগী: SWEET
+    <div class="fname">AI Automation &amp; Earning Centre</div>
+    শিখুন • তৈরি করুন • আয় করুন
   </footer>
 
 </div>
