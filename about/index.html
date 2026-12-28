@@ -218,6 +218,24 @@
   .btn-wa { background: #fdf6e9; color: #40513a; box-shadow: 0 10px 24px rgba(0,0,0,.20); }
   .btn-mail { background: transparent; color: #fdf6e9; border: 1.5px solid rgba(253,246,233,.65); }
   .btn-portal { background: rgba(253,246,233,.16); color: #ffffff; border: 1.5px solid rgba(253,246,233,.35); }
+  /* ---------- Timeline & values ---------- */
+  .timeline { position: relative; margin: 6px 0 2px 14px; padding-left: 34px; border-left: 3px solid #d4e4bd; }
+  .timeline .step { position: relative; padding: 0 0 22px; }
+  .timeline .step:last-child { padding-bottom: 2px; }
+  .timeline .step::before {
+    content: ""; position: absolute; left: -45px; top: 5px;
+    width: 17px; height: 17px; border-radius: 50%;
+    background: #fdf6e9; border: 4px solid #5b8a4a;
+  }
+  .timeline .when { color: #5b8a4a; font-size: 16.5px; letter-spacing: .02em; }
+  .timeline .what { font-size: 20px; color: #40513a; line-height: 1.45; }
+  .values { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+  .value {
+    border: 1px solid #e3eccf; border-radius: 18px; padding: 22px;
+    background: linear-gradient(160deg, #ffffff, #f7faec);
+  }
+  .value h3 { font-weight: 400; font-size: 21px; color: #40513a; margin-bottom: 7px; }
+  .value p { font-size: 16.5px; color: #6b6252; }
   footer { text-align: center; color: #8a7f68; font-size: 16.5px; padding-top: 14px; }
   footer .fname { font-family: Georgia, serif; color: #40513a; font-size: 18px; }
   @media (max-width: 560px) {
@@ -332,9 +350,37 @@
       <div class="avatar">S</div>
       <div class="info">
         <div class="name"><span lang="en">MD Sonet Mia (SONET)</span></div>
-        <p>শিক্ষাবিদ, AI প্রশিক্ষক ও ডিজিটাল ক্রিয়েটর। তিনি ২০২৫ সালের সেপ্টেম্বর থেকে AI Automation &amp; Earning Centre-এর প্রধান প্রশিক্ষক হিসেবে দায়িত্ব পালন করছেন।</p>
+        <p>শিক্ষাবিদ, AI প্রশিক্ষক ও ডিজিটাল ক্রিয়েটর। ইংরেজিতে স্নাতক (BA Honours), IELTS 6.0। তিনি ২০২৫ সালের সেপ্টেম্বর থেকে AI Automation &amp; Earning Centre-এর প্রধান প্রশিক্ষক হিসেবে দায়িত্ব পালন করছেন, সঙ্গে রয়েছেন ২ জন সহ-প্রশিক্ষক।</p>
       </div>
     </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div class="dot"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></div>
+      <h2>আমাদের লক্ষ্য</h2><div class="line"></div>
+    </div>
+    <p>গ্রাম ও মফস্বলের শিক্ষার্থী, বেকার যুবক এবং নারীদের আধুনিক AI প্রযুক্তিতে দক্ষ করে নিজস্ব কর্মসংস্থান ও আয়ের পথ তৈরি করে দেওয়াই এই প্রতিষ্ঠানের মূল লক্ষ্য। অর্থের অভাবে যেন কারো শেখা থেমে না যায় — তাই শিক্ষার্থী ও বেকারদের জন্য প্রশিক্ষণ সম্পূর্ণ ফ্রি রাখা হয়েছে।</p>
+    <div class="values">
+      <div class="value"><h3>দক্ষতা থেকে আয়</h3><p>শুধু তত্ত্ব নয় — ক্লাস ১ থেকে ২০ পর্যন্ত ধাপে ধাপে হাতে-কলমে কাজ শিখিয়ে অনলাইন মার্কেটপ্লেসে আয়ের উপযোগী করে তোলা হয়।</p></div>
+      <div class="value"><h3>সবার জন্য সুযোগ</h3><p>গ্রামের নারী ও পুরুষ, শিক্ষার্থী ও বেকার — সবার জন্য সমান সুযোগ। PC/laptop ও Wi-Fi থাকলেই ঘরে বসে প্রশিক্ষণ নেওয়া যায়।</p></div>
+      <div class="value"><h3>সাপোর্ট টিম</h3><p>টিম ১ থেকে টিম ৫-এর সফল শিক্ষার্থীরা এখন সাপোর্ট টিমে থেকে নতুনদের প্রতিটি ধাপে সাহায্য করেন — শেখা এখানে একা নয়, দলগত।</p></div>
+      <div class="value"><h3>Student Portal</h3><p>শিক্ষার্থীদের জন্য রয়েছে অনলাইন Student Portal — উপস্থিতি, নোটিশ ও প্রশিক্ষণের তথ্য সেখানেই পাওয়া যায়।</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div class="dot"><svg viewBox="0 0 24 24"><path d="M5 20V6"/><path d="M5 6c4-2.4 8 2.4 13 0v8c-5 2.4-9-2.4-13 0"/></svg></div>
+      <h2>আমাদের যাত্রা</h2><div class="line"></div>
+    </div>
+    <div class="timeline">
+      <div class="step"><div class="when">সেপ্টেম্বর ২০২৫</div><div class="what">প্রধান প্রশিক্ষক MD Sonet Mia (SONET)-এর নেতৃত্বে প্রশিক্ষণ কার্যক্রম শুরু</div></div>
+      <div class="step"><div class="when">টিম ১ থেকে টিম ৫</div><div class="what">পাঁচটি টিম শতভাগ সফলভাবে প্রশিক্ষণ শেষ করে এখন সাপোর্ট টিমে রয়েছে</div></div>
+      <div class="step"><div class="when">বর্তমানে</div><div class="what">টিম ৬ চলমান — ৬৩ জন শিক্ষার্থী; সব মিলিয়ে দুই শতাধিক শিক্ষার্থী (Team 6 সহ)</div></div>
+      <div class="step"><div class="when">সাফল্য</div><div class="what">বেশ কয়েকজন প্রশিক্ষণার্থী এখন পর্যন্ত লাখ টাকার বেশি আয় করেছেন</div></div>
+    </div>
+    <p>প্রশিক্ষণের পাশাপাশি সামাজিক কাজেও প্রতিষ্ঠানটি যুক্ত — মেধাবিকাশ পাঠাগারের ওয়েবসাইট তৈরি করে পাঠকদের জন্য অনলাইনে বই খোঁজার ব্যবস্থা করে দেওয়া হয়েছে। প্রচার ও শিক্ষামূলক ভিডিও প্রকাশিত হয় SkillVerse by Sonet (YouTube) চ্যানেলে।</p>
   </section>
 
   <section class="contact">
